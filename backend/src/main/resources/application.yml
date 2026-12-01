@@ -38,10 +38,14 @@ spring:
       path: /h2-console
 
   # JSON 序列化：日期统一 ISO-8601，不输出时间戳数字
+  #
+  # 注意：这里刻意【不】设置 default-property-inclusion: non_null。
+  # 契约要求部分字段显式输出 null（如注册后的 familyId、未认领任务的 assigneeId），
+  # 全局 non_null 会让这些字段整个消失，前端 typeof 判断从 null 变成 undefined，
+  # 与 05-前端接口适配层的守卫语义不符。需要省略字段时用 @JsonInclude(NON_NULL) 精确控制。
   jackson:
     serialization:
       write-dates-as-timestamps: false
-    default-property-inclusion: non_null
 
 # ---------- 应用自定义配置 ----------
 menuloop:

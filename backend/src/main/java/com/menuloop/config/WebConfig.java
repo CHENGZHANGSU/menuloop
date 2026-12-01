@@ -1,11 +1,15 @@
 package com.menuloop.config;
 
+import com.menuloop.security.AuthInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.List;
+
 /**
- * Web 配置。
+ * Web 配置：认证拦截器注册 + CORS 策略。
  *
  * <p><b>关于 CORS：</b><br>
  * 本项目采用「单 JAR」部署——Vue 产物打包进 Spring Boot 静态资源，
@@ -19,6 +23,39 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+
+    /**
+     * 免认证白名单（契约 {@code 02} §0：register / login / health 除外）。
+     *
+     * <p>刻意用<b>精确路径</b>而非通配，避免 {@code /api/auth/**} 把
+     * {@code /api/auth/me} 也放行 —— 那会让「未登录也能读资料」成为漏洞。
+     * {@code /api/version} 与 H2 控制台无需认证，便于探针与本地调试。
+     *
+     * <p>{@code /api/demo/credentials} 也在白名单：登录页需要在<b>拿到 token 之前</b>
+     * 展示「Try Demo」所需的凭据。演示账号密码是公开固定值，不构成泄漏。
+     * 注意 {@code /api/demo/reset} <b>不</b>在白名单中，重置必须登录。
+     */
+    private static final List<String> WHITELIST = List.of(
+            "/api/auth/register",
+            "/api/auth/login",
+            "/api/health",
+            "/api/version",
+            "/api/demo/credentials",
+            "/h2-console"
+    );
+
+    private final AuthInterceptor authInterceptor;
+
+    public WebConfig(AuthInterceptor authInterceptor) {
+        this.authInterceptor = authInterceptor;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(authInterceptor)
+                .addPathPatterns("/api/**")
+                .excludePathPatterns(WHITELIST);
+    }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {

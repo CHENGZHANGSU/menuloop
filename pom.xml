@@ -29,5 +29,28 @@
         <maven.compiler.release>17</maven.compiler.release>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
+        <!--
+          必须保留方法参数名（-parameters）。
+          必要性：@PathVariable / @RequestParam 省略显式名称时，Spring MVC 靠反射读参数名绑定，
+          字节码若未保留参数名会在运行期抛：
+            IllegalArgumentException: Name for argument of type [...] not specified,
+            and parameter name information not available via reflection.
+          症状是「代码编译通过、启动正常，但一调用该接口就 500」——极难排查。
+          spring-boot-starter-parent 通常会开启，这里显式声明以防被覆盖。
+        -->
+        <maven.compiler.parameters>true</maven.compiler.parameters>
     </properties>
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <parameters>true</parameters>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 </project>

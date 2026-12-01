@@ -7,3 +7,19 @@ dist/
 dsh-gdrive-mcp/
 hackathon background/
 .memsearch/
+
+# 工作区本地 Maven 仓库与构建辅助文件
+# 原因：C:\Users\15014\.m2\repository\.locks 无写权限，构建必须把 localRepository
+# 指到工作区（见 README「本地开发」章节）。这些不是项目产物，不应入库。
+# npm 缓存同理（沙箱环境无 %LOCALAPPDATA%\npm-cache 写权限）。
+.m2repo/
+.m2-settings.xml
+.npm-cache/
+
+# 日志
+debug.log
+*.log
+
+# 前端静态校验脚本（沙箱中 vite dev/build 会撞 spawn EPERM，
+# 改用这些脚本做 import/运行时验证）。属于本地开发辅助，不入库。
+.buildcheck/
