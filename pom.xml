@@ -17,5 +17,17 @@
         <module>backend</module>
         <module>frontend</module>
     </modules>
-    <properties><java.version>17</java.version></properties>
+    <properties>
+        <java.version>17</java.version>
+        <!--
+          强制以 Java 17 为目标编译。
+          必要性：本机可能装有 JDK 21/24/25，Maven 会用 JAVA_HOME 指向的 JDK 编译，
+          产出 major version 65/68/69 的字节码，而 Spring Boot 3.3.5 内嵌的 ASM
+          只能解析到 Java 21。不锁定会导致构建成功但运行期报：
+            IllegalArgumentException: Unsupported class file major version 6x
+        -->
+        <maven.compiler.release>17</maven.compiler.release>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+    </properties>
 </project>

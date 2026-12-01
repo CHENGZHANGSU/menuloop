@@ -1,15 +1,102 @@
+# ============================================================
+# MenuLoop 后端配置
+#
+# 默认（无 profile）：本地开发，H2 内存库，零依赖启动
+# prod profile   ：生产部署，Neon PostgreSQL
+#
+# 启动示例：
+#   本地   java -jar app.jar
+#   生产   java -jar app.jar --spring.profiles.active=prod
+# ============================================================
+
 server:
-  port: 8088
+  port: ${PORT:8088}          # 云端注入 PORT；本地默认 8088
+
 spring:
+  application:
+    name: menuloop
+
+  # ---------- 本地开发数据源：H2 内存库 ----------
   datasource:
-    url: jdbc:h2:mem:menuloop;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:menuloop;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
     driver-class-name: org.h2.Driver
     username: sa
     password:
+
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+    open-in-view: false       # 避免懒加载在视图层触发额外查询
+    properties:
+      hibernate:
+        format_sql: true
+
   h2:
     console:
-      enabled: true
+      enabled: ${H2_CONSOLE:true}
+      path: /h2-console
+
+  # JSON 序列化：日期统一 ISO-8601，不输出时间戳数字
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+# ---------- 应用自定义配置 ----------
+menuloop:
+  demo:
+    enabled: ${DEMO_SEED:true}      # 启动时初始化演示数据（A07）
+  ai:
+    enabled: ${AI_ENABLED:false}    # AI 能力总开关（P1，默认关闭，保证演示稳定）
+  inventory:
+    near-expiry-days: 3             # 临期判定提前天数（规则「临期判断」）
+
+logging:
+  level:
+    com.menuloop: INFO
+---
+# ============================================================
+# prod：生产环境（Neon PostgreSQL）
+# ============================================================
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  datasource:
+    # Neon 连接串（在 Neon Console → Connect 获取）
+    # 形如：jdbc:postgresql://ep-xxx.ap-southeast-5.aws.neon.tech/neondb?sslmode=require&channelBinding=require
+    url: ${DATABASE_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      # Neon 免费层连接数有限，池子要小
+      maximum-pool-size: 5
+      minimum-idle: 1
+
+      # 关键：Neon 在 5 分钟无活动后挂起计算并断开连接，
+      # max-lifetime 必须显著小于该窗口，避免拿到已失效的连接。
+      max-lifetime: 240000          # 4 分钟
+      idle-timeout: 60000           # 1 分钟
+      keepalive-time: 120000        # 2 分钟发心跳保活
+      connection-timeout: 30000
+      validation-timeout: 5000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  h2:
+    console:
+      enabled: false                # 生产关闭 H2 控制台
+
+menuloop:
+  demo:
+    enabled: ${DEMO_SEED:true}
