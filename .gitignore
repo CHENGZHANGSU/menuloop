@@ -7,6 +7,7 @@ dist/
 dsh-gdrive-mcp/
 hackathon background/
 .memsearch/
+.prototype
 
 # 工作区本地 Maven 仓库与构建辅助文件
 # 原因：C:\Users\15014\.m2\repository\.locks 无写权限，构建必须把 localRepository
