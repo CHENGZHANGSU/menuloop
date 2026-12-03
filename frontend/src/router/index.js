@@ -21,12 +21,13 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import FamilySetupView from '../views/FamilySetupView.vue'
+import FamilyView from '../views/FamilyView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 /**
  * Route table.
  *
- * UI01, UI02 and UI03 have real views. The remaining ten screens point at
+ * UI01, UI02, UI03 and UI11 have real views. The remaining nine screens point at
  * HomeView as a deliberate stop-gap so the navigation surface is settled and
  * every route is reachable; wiring them to real views is a one-line change each
  * once the UI plan lands.
@@ -105,7 +106,7 @@ export const routes = [
   {
     path: '/family',
     name: 'family',
-    component: HomeView, // TODO(UI11): views/FamilyView.vue — members & invite code
+    component: FamilyView,
     meta: { layout: 'main', ui: 'UI11' },
   },
   {

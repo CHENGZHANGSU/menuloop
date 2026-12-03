@@ -102,6 +102,23 @@ export const useFamilyStore = defineStore('family', () => {
     }
   }
 
+  /**
+   * GET /families/current — the family itself, including the invite code.
+   *
+   * Needed because `create`/`join` only populate `family` in the tab where the
+   * action happened: after a reload the store is empty and the invite-code panel
+   * would render a blank code. `/auth/me` cannot fill this in either (it returns
+   * a user, and the user carries no invite code), so this is its own call.
+   *
+   * A 40301 here means "authenticated but not in a family" — a legitimate state
+   * on the way to /setup, not an error worth toasting, so the caller decides.
+   */
+  async function loadFamily() {
+    const data = await familyApi.current()
+    family.value = data.family ?? null
+    return family.value
+  }
+
   /** GET /families/members */
   async function loadMembers() {
     loading.value = true
@@ -156,47 +173,44 @@ export const useFamilyStore = defineStore('family', () => {
   }
 
   /**
-   * POST /demo/reset — rebuild the demo family (requirement A07).
+   * POST /demo/reset — rebuild the demo family's BUSINESS data (requirement A07).
    *
-   * ⚠️ THIS INVALIDATES THE CURRENT TOKEN. Verified against the backend source:
-   * `DemoService.reset()` deletes every member of the demo family and then
-   * re-seeds them, so the demo user comes back with a NEW id. The JWT carries the
-   * old id, AuthInterceptor looks up the user on every request, finds nothing,
-   * and rejects with 40101 — the user appears to be silently kicked out.
+   * AUTHENTICATION IS REQUIRED. `DemoController.reset` calls
+   * `CurrentUserContext.requireUserId()` + `requireFamilyId()`, so:
+   *   - no token            → 40101
+   *   - token but no family → 40301 (a brand-new account cannot reset)
+   *   - any logged-in user  → allowed; the effect is scoped to the demo family
+   * Everything this store sends therefore goes through the normal authenticated
+   * axios instance — do not add a `skipAuth`-style path here.
    *
-   * So the session must be re-established immediately after a successful reset.
-   * We re-login with the demo account (rather than just logging out) because the
-   * only caller of this endpoint is a demo-mode user and being dropped on the
-   * login screen mid-demo is exactly the wrong outcome.
+   * THE SESSION SURVIVES. Earlier versions of this comment claimed the reset
+   * destroyed the demo user's id and invalidated the JWT. That is NOT what the
+   * backend does: `DemoService.ensureUser()` looks the user up by username and
+   * updates it in place ("不删除、不重建：ID 保持不变"), and `clearBusinessData()`
+   * only deletes menus/meals/votes/batches/feedback — never `app_user`.
+   * Verified by driving the real endpoint: `reset` → same userId, and the
+   * pre-reset token still resolves through `/auth/me`.
    *
-   * @returns {Promise<{ ok: boolean, reauthenticated: boolean }>}
+   * So there is no re-login and no logout here. Re-authenticating would be
+   * actively worse: it silently rotates the user's token and would kick a
+   * non-demo caller (a hackathon judge poking the button) out of their own
+   * account for no reason.
+   *
+   * The caller must still refetch whatever it was showing — the family's
+   * inventory, menus and votes are genuinely gone after a reset.
+   *
+   * @returns {Promise<{ ok: boolean }>}
    */
   async function resetDemo() {
     saving.value = true
     try {
       const data = await familyApi.resetDemo()
-      const auth = useAuthStore()
-
-      // Only the demo account can be re-established without asking for a
-      // password. A non-demo caller keeps their own credentials, so we simply
-      // drop the dead session and let the guard route them to /login.
-      if (auth.isDemo || auth.user?.username === 'demo') {
-        try {
-          await auth.tryDemoLogin()
-          family.value = null
-          members.value = []
-          preferences.value = null
-          return { ok: data?.ok ?? true, reauthenticated: true }
-        } catch {
-          // Re-login failed (offline, seed race): fall back to a clean logout so
-          // the app cannot keep using a token that is guaranteed to 401.
-          await auth.logout()
-          return { ok: data?.ok ?? true, reauthenticated: false }
-        }
-      }
-
-      await auth.logout()
-      return { ok: data?.ok ?? true, reauthenticated: false }
+      // Business data under the demo family was deleted and re-seeded; every
+      // cached slice that belongs to it is now stale.
+      family.value = null
+      members.value = []
+      preferences.value = null
+      return { ok: data?.ok ?? true }
     } finally {
       saving.value = false
     }
@@ -223,6 +237,7 @@ export const useFamilyStore = defineStore('family', () => {
     // actions
     create,
     join,
+    loadFamily,
     loadMembers,
     removeMember,
     refreshInviteCode,

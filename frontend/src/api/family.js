@@ -55,6 +55,20 @@ export function join(body) {
 }
 
 /**
+ * GET /api/families/current — the caller's own family (contract v1.2, G3).
+ *
+ * This is the ONLY endpoint that carries `family.isDemo`, and the only way the
+ * invite code survives a page reload (`/auth/me` returns a user, not a family).
+ * It takes no parameters on purpose: the family is derived from the bearer
+ * token, so a client-supplied id could never be trusted anyway (iron rule 3).
+ *
+ * @returns {Promise<{ family: Family }>}
+ */
+export function current() {
+  return request.get('/families/current')
+}
+
+/**
  * GET /api/families/members
  * @returns {Promise<{ items: FamilyMember[] }>}
  */
@@ -118,6 +132,7 @@ export function resetDemo() {
 export default {
   create,
   join,
+  current,
   members,
   removeMember,
   refreshInviteCode,
