@@ -391,6 +391,60 @@ export const t = {
     familyDisputed: 'Disputed dishes',
     statsTitle: 'Overview',
     onlyAdmin: 'Admin only',
+
+    /* ---- UI11 /family: members, invite code, dietary preferences ---- */
+
+    // Page heading. `title` above is the toolbar label; this one is the H1 when
+    // `/families/current` has not answered yet (or returns no name).
+    pageTitle: 'Household',
+    subtitleOne: '1 member · You are {role}',
+    subtitleMany: '{count} members · You are {role}',
+    roleAdmin: 'Admin',
+    roleMember: 'Member',
+    you: 'You',
+    unknownMember: 'Member',
+    joined: 'Joined {date}',
+    joinedUnknown: 'Join date unavailable',
+
+    // Member list states.
+    membersEmpty: 'No members to show yet.',
+    membersLoading: 'Loading members…',
+    membersFailed: 'Could not load the member list.',
+    householdFailed: 'Could not load your household.',
+
+    // Remove member. The button is hidden for MEMBER; these strings explain why
+    // a visible button is disabled (the backend would answer 40921 / 40920).
+    removeSelfNote: "You can't remove yourself.",
+    removeLastAdminNote: "This is the only admin. Make someone else admin first.",
+    removeMemberConfirmBody:
+      '{name} will lose access to this household. Past votes and feedback stay in the household history.',
+
+    // Invite code block.
+    inviteHelp: 'Share this code with people you want to add.',
+    inviteResetNote: 'A new code stops the current one from working immediately.',
+    inviteMissing: 'No invite code available.',
+    inviteLoading: 'Loading code…',
+    refreshing: 'Generating…',
+
+    // Dietary preferences (A06). The two groups are deliberately NOT the same
+    // kind of control: one ranks dishes, the other removes them.
+    softGroup: 'Soft signals',
+    softGroupHint: 'Used to rank dishes you may enjoy higher. Nothing is excluded.',
+    tasteTagsHint: 'Flavours you like, e.g. spicy or sour.',
+    favoritesHint: 'Ingredients you want to see more often.',
+    longTermAvoidsHint: 'Ingredients to keep out of your meals for good.',
+    hardGroup: 'Hard filters',
+    hardGroupHint:
+      'Dishes containing anything listed here are removed from your recommendations. Never overridden.',
+    hardBadge: 'Always applied',
+    prefsLoading: 'Loading your preferences…',
+    prefsFailed: 'Could not load your preferences.',
+    tagPlaceholder: 'Type, then press Enter',
+    tagEmpty: 'Nothing added yet.',
+    removeTag: 'Remove {tag}',
+    addTag: 'Add {label}',
+    savePreferences: 'Save preferences',
+    unsavedHint: 'Changes are only applied after you save.',
   },
 
   error: {

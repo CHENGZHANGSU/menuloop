@@ -75,4 +75,22 @@ export const DEMO_ACCOUNT = Object.freeze({
   password: 'Demo1234',
 })
 
-export default { register, login, me, logout, DEMO_ACCOUNT }
+/**
+ * GET /api/demo/credentials — the server's copy of the demo account (A07).
+ *
+ * Public: the backend whitelists this path in WebConfig precisely because the
+ * login page needs it BEFORE it has a token. It returns
+ * `{ username, password, email, familyName, inviteCode }`.
+ *
+ * NOT consumed by LoginView on purpose — that screen (already accepted) reads
+ * the hard-coded DEMO_ACCOUNT above, which works offline and cannot fail. This
+ * function exists so a later screen or smoke test can show the seeded family
+ * name / invite code without duplicating the constants.
+ *
+ * @returns {Promise<{ username: string, password: string, email?: string, familyName?: string, inviteCode?: string }>}
+ */
+export function demoCredentials() {
+  return request.get('/demo/credentials')
+}
+
+export default { register, login, me, logout, demoCredentials, DEMO_ACCOUNT }
