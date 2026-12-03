@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,10 +26,15 @@ import org.springframework.stereotype.Component;
  * <p>可通过配置 {@code menuloop.demo.enabled=false} 或环境变量 {@code DEMO_SEED=false} 关闭。
  *
  * <p>具体数据构造逻辑见 {@link DemoService#seed()}。
+ *
+ * <p><b>启动顺序：</b>显式声明 {@link Ordered#HIGHEST_PRECEDENCE}，
+ * 保证本类在 {@link StartupReadiness}（{@code LOWEST_PRECEDENCE}）之前执行完。
+ * 若不声明顺序，Spring 对 {@code CommandLineRunner} 与 {@code ApplicationRunner}
+ * 的默认 order 都是 0，两者并列，{@code /api/health} 可能在种子完成前就报告就绪。
  */
 @Component
 @ConditionalOnProperty(name = "menuloop.demo.enabled", havingValue = "true", matchIfMissing = true)
-public class DemoDataSeeder implements CommandLineRunner {
+public class DemoDataSeeder implements CommandLineRunner, Ordered {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
 
@@ -36,6 +42,11 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     public DemoDataSeeder(DemoService demoService) {
         this.demoService = demoService;
+    }
+
+    @Override
+    public int getOrder() {
+        return Ordered.HIGHEST_PRECEDENCE;
     }
 
     @Override

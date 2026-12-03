@@ -20,27 +20,23 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { h } from 'vue'
 import HomeView from '../views/HomeView.vue'
+import LoginView from '../views/LoginView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 /**
- * PLACEHOLDER COMPONENTS — deliberately inline.
+ * PLACEHOLDER COMPONENT — deliberately inline.
  *
- * The login and setup screens are still in the UI planning stage, so no file is
- * created under `views/` and no styling is applied. These two render functions
- * exist only so the router table is complete and the guard is testable end to
- * end; each is replaced by a real view in the UI phase.
+ * The setup screen is still in the UI planning stage, so no file is created
+ * under `views/` and no styling is applied. This render function exists only so
+ * the router table is complete and the guard is testable end to end; it is
+ * replaced by a real view in the UI phase.
  *
- * They render bare text (no classes), so they cannot be mistaken for a designed
+ * It renders bare text (no classes), so it cannot be mistaken for a designed
  * page. NOTE: Vue 3 removed `this.$createElement`; the render option receives no
  * helper argument, so `h` is imported from 'vue' directly.
+ *
+ * (`/login` is no longer a placeholder — it renders views/LoginView.vue.)
  */
-const PlaceholderLogin = {
-  name: 'PlaceholderLogin',
-  render() {
-    return h('div', { 'data-placeholder': 'ui01-login' }, 'UI01 Login (pending)')
-  },
-}
-
 const PlaceholderSetup = {
   name: 'PlaceholderSetup',
   render() {
@@ -60,9 +56,10 @@ export const routes = [
   {
     path: '/login',
     name: 'login',
-    component: PlaceholderLogin,
+    component: LoginView,
     meta: { public: true, layout: 'auth', ui: 'UI01' },
-    // TODO(UI01): replace PlaceholderLogin with views/LoginView.vue
+    // UI01 stays a single route: login and register are two modes of one screen
+    // (the page-and-route spec lists one page, UI01, for both).
   },
   {
     path: '/setup',

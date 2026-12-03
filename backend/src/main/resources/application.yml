@@ -61,7 +61,86 @@ logging:
     com.menuloop: INFO
 ---
 # ============================================================
-# prod：生产环境（Neon PostgreSQL）
+# neondb：直连 Neon PostgreSQL（开发/联调用，数据持久化）
+#
+# 与 prod 的区别：prod 走环境变量（部署平台注入），
+# 这个 profile 带默认值，方便本地直接 `--spring.profiles.active=neondb` 起来。
+#
+# ⚠️ 不要把密码硬编码进本文件后提交。默认值只是给本机联调省事，
+#    真正部署时用环境变量覆盖（写法见下方注释）。
+# ============================================================
+spring:
+  config:
+    activate:
+      on-profile: neondb
+
+  datasource:
+    # Neon 给出的原始连接串是 postgresql://user:pass@host/db?sslmode=...
+    # Spring 需要 jdbc: 前缀。这里直接写成 jdbc 形式，避免运行时再解析。
+    #
+    # 用 -pooler 地址：Neon 的连接池会替我们处理连接复用，
+    # 对 HikariCP 小池子更友好。若遇到 prepared statement 相关问题，
+    # 可换回不带 -pooler 的直连地址。
+    url: ${DATABASE_URL:jdbc:postgresql://ep-dry-wave-biu93hoe-pooler.c-5.ap-southeast-1.aws.neon.tech:5432/neondb?sslmode=require}
+    username: ${DB_USER:neondb_owner}
+    # ⚠️ 密码【不在本文件】。本文件被 git 跟踪，写在这里会进版本历史。
+    # 实际值放在 `backend/src/main/resources/application-local.yml`，
+    # 那个文件已在 .gitignore 里（见该文件头部说明）。
+    # 部署时用平台环境变量 DB_PASSWORD 注入。
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      # Neon 免费层连接数有限，池子要小
+      maximum-pool-size: 5
+      minimum-idle: 1
+      # 关键：Neon 在 5 分钟无活动后挂起计算并断开连接，
+      # max-lifetime 必须显著小于该窗口，避免拿到已失效的连接。
+      max-lifetime: 240000        # 4 分钟
+      idle-timeout: 60000         # 1 分钟
+      keepalive-time: 120000      # 2 分钟发心跳保活
+      connection-timeout: 30000
+      validation-timeout: 5000
+      # Neon 计算挂起后首个连接会较慢，给足重试机会
+      initialization-fail-timeout: 60000
+
+  jpa:
+    hibernate:
+      # 首次启动建表；之后增量同步。生产环境建议改成 validate 并配合迁移脚本。
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+
+  h2:
+    console:
+      enabled: false
+
+menuloop:
+  demo:
+    enabled: ${DEMO_SEED:true}
+
+logging:
+  level:
+    com.menuloop: INFO
+
+---
+# ============================================================
+# prod：生产部署（Neon PostgreSQL）
+#
+# 与 neondb 的唯一区别：**不提供任何默认值**，
+# 全部必须由部署平台的环境变量注入。缺任何一个都会启动失败，
+# 这是刻意的——生产环境不允许「悄悄用了开发用的默认凭据」。
+#
+# 启动：java -jar app.jar --spring.profiles.active=prod
+# 必需环境变量：
+#   DATABASE_URL  jdbc:postgresql://<pooler-host>:5432/neondb?sslmode=require
+#   DB_USER       neondb_owner
+#   DB_PASSWORD   <从 Neon Console 复制>
+#   MENULOOP_JWT_SECRET  <固定密钥，否则每次重启旧 token 全失效>
 # ============================================================
 spring:
   config:
@@ -69,23 +148,17 @@ spring:
       on-profile: prod
 
   datasource:
-    # Neon 连接串（在 Neon Console → Connect 获取）
-    # 形如：jdbc:postgresql://ep-xxx.ap-southeast-5.aws.neon.tech/neondb?sslmode=require&channelBinding=require
     url: ${DATABASE_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
     hikari:
-      # Neon 免费层连接数有限，池子要小
       maximum-pool-size: 5
       minimum-idle: 1
-
-      # 关键：Neon 在 5 分钟无活动后挂起计算并断开连接，
-      # max-lifetime 必须显著小于该窗口，避免拿到已失效的连接。
-      max-lifetime: 240000          # 4 分钟
-      idle-timeout: 60000           # 1 分钟
-      keepalive-time: 120000        # 2 分钟发心跳保活
+      max-lifetime: 240000        # 4 分钟，必须小于 Neon 的 5 分钟挂起窗口
+      idle-timeout: 60000
+      keepalive-time: 120000
       connection-timeout: 30000
       validation-timeout: 5000
 
@@ -99,8 +172,9 @@ spring:
 
   h2:
     console:
-      enabled: false                # 生产关闭 H2 控制台
+      enabled: false
 
 menuloop:
   demo:
     enabled: ${DEMO_SEED:true}
+

@@ -20,6 +20,16 @@ hackathon background/
 debug.log
 *.log
 
+# 本地私密配置：Neon 数据库密码、JWT 密钥等。
+# application.yml 被 git 跟踪，凭据不能写进去（会永久留在版本历史）。
+# 本机实际值放这里，启动时用 --spring.profiles.active=neondb,local 激活。
+backend/src/main/resources/application-local.yml
+
 # 前端静态校验脚本（沙箱中 vite dev/build 会撞 spawn EPERM，
 # 改用这些脚本做 import/运行时验证）。属于本地开发辅助，不入库。
 .buildcheck/
+
+# FE-0 从原型 HTML 抽取的中间产物（proto.css / phosphor.css / 反编译的 helper 源码）。
+# 是设计系统一半工作量的来源，但可随时从 MenuLoop.html 重新生成，不入库。
+# 详见「项目需求/交接记录.md」§9.4 —— 不要删本地目录。
+.tmp-fe0/

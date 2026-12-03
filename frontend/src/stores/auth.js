@@ -68,6 +68,65 @@ export const useAuthStore = defineStore('auth', () => {
   /* ---------------- internal helpers ---------------- */
 
   /**
+   * Normalise a credential body for `POST /auth/login` and `POST /auth/register`.
+   *
+   * WHY THIS EXISTS — contract 02 §A v1.5.0 (2026-12-03, decision by the user):
+   * the prototype's screens 1/2 use **Email address**, so `email` is the primary
+   * channel now, but `username` stays accepted because `verify-runtime.mjs` and
+   * `verify-login.ps1` both assert the username path. The backend documents
+   * "both given → email wins", and this function mirrors that rule locally so a
+   * caller cannot accidentally send two identity fields with ambiguous meaning.
+   *
+   * It trims but never rewrites the values, and it copies every other field
+   * through untouched — the API layer stays a thin transport.
+   *
+   * @param {{ email?: string, username?: string, password?: string, nickname?: string }} input
+   * @returns {object} the body to send
+   */
+  function normalizeCredentials(input) {
+    const body = { ...(input || {}) }
+    const email = typeof body.email === 'string' ? body.email.trim() : ''
+    const username = typeof body.username === 'string' ? body.username.trim() : ''
+
+    if (email) {
+      // Primary path. Drop `username` so the backend's precedence rule has
+      // nothing to arbitrate.
+      delete body.username
+      body.email = email
+    } else if (username) {
+      // Legacy path, kept working on purpose (see the note above).
+      delete body.email
+      body.username = username
+    }
+
+    // The password is intentionally NOT trimmed: leading/trailing spaces can be
+    // part of a real password, and trimming would turn a valid login into a
+    // mysterious 40102. Only the identity fields are whitespace-normalised.
+    if (typeof body.nickname === 'string') body.nickname = body.nickname.trim()
+
+    return body
+  }
+
+  /**
+   * Remove fields that exist only so the form can check itself.
+   *
+   * `confirmPassword` is the documented case (contract 03, "confirmPassword"
+   * row: frontend-only, the backend neither receives nor validates it).
+   * The backend rejects unknown fields leniently today, but a future strict
+   * ObjectMapper setting would turn this into a 40001 that is impossible to
+   * reproduce locally — so the strip is structural, not defensive noise.
+   *
+   * @param {object} body
+   * @returns {object}
+   */
+  function stripFrontendOnlyFields(body) {
+    const cleaned = { ...(body || {}) }
+    delete cleaned.confirmPassword
+    delete cleaned.confirm_password
+    return cleaned
+  }
+
+  /**
    * Pull the new session out of the bridge and into reactive state.
    * @param {{ token?: string|null, user?: object|null }} payload
    */
@@ -91,13 +150,18 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * POST /auth/login, then persist the session.
-   * @param {{ username: string, password: string }} credentials
+   *
+   * `email` is the prototype/primary channel (contract 02 §A v1.5.0); `username`
+   * is still accepted unchanged so existing callers and the verification harness
+   * keep working.
+   *
+   * @param {{ email?: string, username?: string, password: string }} credentials
    * @returns {Promise<object>} the logged-in user
    */
   async function login(credentials) {
     loading.value = true
     try {
-      const data = await authApi.login(credentials)
+      const data = await authApi.login(normalizeCredentials(credentials))
       setSession({ token: data.token, user: data.user })
       syncFromPayload({ token: data.token, user: data.user })
       return data.user
@@ -110,13 +174,18 @@ export const useAuthStore = defineStore('auth', () => {
    * POST /auth/register. The backend returns a token immediately, so a freshly
    * registered user is logged in but has `familyId: null` and `role: null` —
    * the router guard will send them to /setup.
-   * @param {{ username: string, password: string, nickname: string }} body
+   *
+   * `confirmPassword` is a frontend-only field (contract 03, validation table):
+   * it is validated in the view and must never reach this function. It is
+   * stripped defensively here anyway, so no future caller can leak it.
+   *
+   * @param {{ email?: string, username?: string, password: string, nickname: string, confirmPassword?: string }} body
    * @returns {Promise<object>}
    */
   async function register(body) {
     loading.value = true
     try {
-      const data = await authApi.register(body)
+      const data = await authApi.register(stripFrontendOnlyFields(normalizeCredentials(body)))
       setSession({ token: data.token, user: data.user })
       syncFromPayload({ token: data.token, user: data.user })
       return data.user

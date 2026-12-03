@@ -1,0 +1,634 @@
+/**
+ * UI01 — sign in / create account (prototype screens 1 and 2).
+ *
+ * WHY THIS FILE EXISTS — the design-system components (`MLCard`, `MLButton`,
+ * `MLInput`, `MLField`, `MLIcon`…) were planned in contract 12 §4 but FE-0
+ * stopped before writing them; `src/components/` holds only empty directories.
+ * The login screen therefore ships self-contained, and this stylesheet is its
+ * staging area. Class names deliberately mirror the prototype's own
+ * (`.field`, `.fieldlabel`, `.input`, `.action`, `.heading`, `.text-link`,
+ * `.info`) so a later swap to `MLInput` / `MLButton` replaces markup, not CSS.
+ *
+ * HARD RULES HONOURED HERE (contract 12 §6):
+ *   - no component library, no icon font;
+ *   - no invented colour: every fallback hex is a `tokens.css` variable;
+ *   - breakpoints stay at 690px / 375px;
+ *   - radii come from the token ladder (card 17 / button 12 / input 11 …).
+ *
+ * Everything is scoped under `.auth-screen`. The app shell (`main.css`) is owned
+ * by another file-owner this round, so this file must not restyle `body` or
+ * `:root` — it would leak into HomeView and fight FE-1.
+ */
+
+/* ------------------------------------------------------------------ *
+ * 1. Fonts — decoded from the prototype into src/assets/fonts/.
+ *
+ * Both files are VARIABLE fonts. Declaring `font-weight: 400` (the weight
+ * baked into the filename) collapses the axis and makes the prototype's
+ * `font-weight: 560` headings and `650` logo render as *synthetic* bold,
+ * which looks visibly wrong. The ranges below are the real axes:
+ * Fraunces 100–900, Manrope 200–800.
+ *
+ * A shared `fonts.css` does not exist yet (FE-0 never wrote it), so the
+ * declarations live here. When it lands, delete this block — nothing else
+ * depends on it.
+ * ------------------------------------------------------------------ */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('../fonts/fraunces-400.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  src: url('../fonts/manrope-400.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------ *
+ * 2. Screen frame
+ *
+ * The prototype's `.screen` is a fixed 390×844 phone mock with a fake iOS
+ * status bar (9:41, signal, wifi, battery). Neither belongs in a real app:
+ * the device draws its own status bar and the page must scroll. What does
+ * carry over is the column: single centred stack, 21px gutters, warm paper
+ * background, and the "switch account state" line pinned to the bottom.
+ * ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ *
+ * 2a. Icons
+ *
+ * In the prototype `.ph` is a Phosphor *icon-font* ligature slot. Here the
+ * same class names wrap hand-rolled inline SVG instead (§2.1 performance red
+ * line: no 196 KB icon font). This block is the shim that lets every
+ * `font-size` rule below keep working as a size control.
+ *
+ * The class names are unchanged on purpose so a future `MLIcon` can take over
+ * without touching the template.
+ * ------------------------------------------------------------------ */
+
+.auth-screen .ph {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+.auth-screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: -0.1px;
+}
+
+.auth-screen *,
+.auth-screen *::before,
+.auth-screen *::after {
+  box-sizing: border-box;
+}
+
+.auth-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 0 21px;
+}
+
+/* Prototype global resets, re-declared scoped (see the header note). */
+.auth-screen h1,
+.auth-screen p {
+  margin: 0;
+}
+
+.auth-screen button,
+.auth-screen input {
+  font: inherit;
+  color: inherit;
+}
+
+.auth-screen button {
+  cursor: pointer;
+}
+
+.auth-screen button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.auth-screen :focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ *
+ * 3. Splash art — prototype `.splash-art`
+ *
+ * DEVIATION: the prototype fills the circle with a food photograph cropped
+ * out of an inline base64 WebP sprite (~670 KB of the 2 MB file). That asset
+ * is not in the repo and must not be re-inlined (contract 12 §2.1 performance
+ * red line). The circle keeps the prototype's geometry, ring and placeholder
+ * surface (`--surface-photo` is literally `.photo`'s own background) and
+ * shows the brand glyph instead of a photo.
+ * ------------------------------------------------------------------ */
+
+.splash-art {
+  position: relative;
+  height: 244px;
+  margin-top: 6px;
+  border-radius: var(--radius-splash);
+  background: var(--green);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.splash-art .circlepic {
+  position: absolute;
+  right: -14px;
+  bottom: -36px;
+  width: 233px;
+  height: 233px;
+  border-radius: var(--radius-full);
+  border: 7px solid var(--lime);
+  background: var(--surface-photo);
+  display: grid;
+  place-items: center;
+  color: var(--green);
+}
+
+.splash-art .circlepic .ph {
+  font-size: 74px;
+}
+
+.splash-art .brand {
+  position: absolute;
+  top: 17px;
+  left: 17px;
+  color: var(--splash-ink);
+}
+
+.splash-art .brand .logo {
+  color: var(--splash-ink);
+}
+
+/* The splash copy of the brand lockup inverts the glyph tile (prototype:
+   `.splash-art .mark { background: var(--lime); color: var(--green) }`).
+   The base `.auth-screen .mark` rule below sets the same two properties at the
+   SAME specificity, so this override must be written with the extra
+   `.brand` compound to actually win — otherwise declaration order would hand
+   the tile back to dark-green-on-dark-green and the logo would vanish. */
+.splash-art .brand .mark {
+  background: var(--lime);
+  color: var(--green);
+}
+
+.splash-art .brandnote {
+  max-width: 139px;
+  margin-top: 23px;
+  color: var(--splash-note);
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: var(--font-weight-display);
+  line-height: 0.99;
+  letter-spacing: -0.65px;
+}
+
+/* ------------------------------------------------------------------ *
+ * 4. Logo — prototype `.logo` / `.mark`
+ * ------------------------------------------------------------------ */
+
+.auth-screen .logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display-strong);
+  font-size: 22px;
+  letter-spacing: -0.9px;
+}
+
+.auth-screen .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-mark);
+  background: var(--green);
+  color: var(--on-mark);
+}
+
+.auth-screen .mark .ph {
+  font-size: 20px;
+}
+
+/* ------------------------------------------------------------------ *
+ * 5. Heading — prototype `.heading`
+ * ------------------------------------------------------------------ */
+
+.heading {
+  margin: 16px 0 17px;
+}
+
+.heading h1 {
+  font-family: var(--font-display);
+  font-size: 43px;
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-display);
+}
+
+.heading p {
+  margin-top: 9px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ *
+ * 6. Form stack + fields — prototype `.stack` / `.field` / `.fieldlabel`
+ * ------------------------------------------------------------------ */
+
+.auth-screen .stack {
+  display: grid;
+  gap: 10px;
+}
+
+/* The login form uses the prototype's own 13px gap and 22px top offset
+   (`<div class="stack" style="gap:13px;margin-top:22px">` on Screen 1). The
+   selector is `.auth-screen .stack.auth-form` because the plain `.stack` rule
+   above is scoped with two classes and would otherwise win on specificity and
+   silently reset the gap to 10px. */
+.auth-screen .stack.auth-form {
+  gap: 13px;
+  margin-top: 22px;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fieldlabel {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Input — prototype `.input`, but a real <input> sits inside so the icon can
+   be a button. Height/radius/border/typography are prototype-exact. */
+.input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius-input);
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 13px;
+}
+
+.input input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.3;
+}
+
+.input input::placeholder {
+  color: var(--text-placeholder);
+  opacity: 1;
+}
+
+.input input:focus {
+  outline: none;
+}
+
+/* Keyboard focus must still be visible: the wrapper draws the ring so the
+   46px shell reads as one control (contract 12 §4.2). */
+.input:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.input.invalid {
+  border-color: var(--rust);
+}
+
+.input .ph {
+  flex: none;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+/* Password reveal. The prototype's icon is decorative; here it is a button,
+   so it gets a 44px hit area while the glyph keeps its 16px visual size. */
+.input-eye {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted);
+}
+
+.input-eye .ph {
+  color: inherit;
+  font-size: 16px;
+}
+
+.input-eye:hover {
+  color: var(--ink);
+}
+
+/* Inline field error — prototype `.fieldnote`, used per-field instead of the
+   block-level `.form-error` because contract 03 routes 400xx to the field. */
+.fieldnote {
+  color: var(--rust);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+/* Non-field error (a 40001 that names no field, a 5xx, …). */
+.form-error {
+  border-radius: var(--radius-note);
+  background: var(--peach);
+  padding: 9px;
+  color: var(--rust);
+  font-weight: 750;
+}
+
+/* ------------------------------------------------------------------ *
+ * 7. Actions — prototype `.action`
+ * ------------------------------------------------------------------ */
+
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--green);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  white-space: normal;
+}
+
+.action:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.action .ph {
+  font-size: 17px;
+}
+
+.action.outline {
+  background: var(--white);
+  color: var(--green);
+  border-color: var(--line-outline);
+}
+
+.action.outline:hover:not(:disabled) {
+  background: var(--surface-hover-outline);
+  filter: none;
+}
+
+/* Loading state: the label stays put so the button does not change width, and
+   a spinner replaces the leading icon (requirement I06). */
+.action .spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-full);
+  animation: auth-spin 700ms linear infinite;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 8. Text link — prototype `.text-link`
+ *
+ * The prototype's 29px height is below the 44px touch minimum (contract 05
+ * §10 / 12 §3.1). The glyphs stay 12px; the hit area expands to --tap-min.
+ * ------------------------------------------------------------------ */
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.text-link.right {
+  justify-self: end;
+  text-align: right;
+}
+
+/* ------------------------------------------------------------------ *
+ * 9. Info note — prototype `.info`
+ * ------------------------------------------------------------------ */
+
+.info {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: var(--radius-input);
+  background: var(--mint);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.info .ph {
+  flex: none;
+  font-size: 16px;
+}
+
+.info.neutral {
+  background: var(--surface-neutral);
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ *
+ * 10. Demo entry (user ruling #2)
+ *
+ * Not in the prototype at all — the interaction spec requires the demo entry to
+ * be clearly visible on the login page, and acceptance item 13 depends on it.
+ * Rendered with the design system's existing secondary variant
+ * (`.action.outline`) so it looks native rather than bolted on.
+ * ------------------------------------------------------------------ */
+
+.demo-block {
+  display: grid;
+  gap: 6px;
+  margin-top: 17px;
+}
+
+.demo-hint {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ *
+ * 11. Bottom switch line — prototype `.personal`
+ *
+ * `margin-top: auto` inside the flex column pins it to the bottom of the
+ * viewport when the form is short and pushes it below the form when the
+ * viewport is short — the prototype's `position: absolute` behaviour without
+ * ever overlapping content or fighting the on-screen keyboard.
+ * ------------------------------------------------------------------ */
+
+.personal {
+  margin-top: auto;
+  padding: 14px 0 23px;
+  padding-bottom: max(23px, env(safe-area-inset-bottom));
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.personal .text-link {
+  font-weight: 800;
+}
+
+/* ------------------------------------------------------------------ *
+ * 12. Toast — prototype `#toast` / contract 12 §4.1
+ *
+ * `MLToast` does not exist yet, so the login screen owns a minimal one. When
+ * the component lands, this block and `.ml-toast` in the view go away.
+ * ------------------------------------------------------------------ */
+
+.ml-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--z-toast);
+  max-width: calc(100vw - 40px);
+  padding: 12px 15px;
+  border-radius: var(--radius-button);
+  background: var(--green);
+  color: var(--white);
+  font-weight: 800;
+  box-shadow: 0 6px 26px var(--shadow-toast);
+}
+
+/* ------------------------------------------------------------------ *
+ * 13. Responsive — contract 12 §3.1: 690px is the primary breakpoint,
+ * 375px is the fine-tune breakpoint. Neither may be changed.
+ *
+ * Below 690px the auth screen has no sidebar to hide and no bottom tab bar
+ * (it is a public, pre-session screen), so the only change is to stop
+ * centring a 430px column on a phone.
+ * ------------------------------------------------------------------ */
+
+@media (max-width: 690px) {
+  .auth-main {
+    max-width: none;
+  }
+
+  .ml-toast {
+    right: 13px;
+    max-width: calc(100vw - 26px);
+  }
+}
+
+@media (max-width: 375px) {
+  .auth-main {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  .heading h1 {
+    font-size: 39px;
+  }
+
+  .splash-art {
+    height: 214px;
+  }
+
+  .splash-art .circlepic {
+    width: 197px;
+    height: 197px;
+    right: -10px;
+    bottom: -30px;
+  }
+
+  .splash-art .circlepic .ph {
+    font-size: 62px;
+  }
+
+  .splash-art .brandnote {
+    font-size: 24px;
+  }
+
+  .personal {
+    padding-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-screen *,
+  .auth-screen *::before,
+  .auth-screen *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

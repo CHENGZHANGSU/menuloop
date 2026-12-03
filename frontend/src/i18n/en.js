@@ -85,6 +85,43 @@ export const t = {
     accountCreated: 'Account created. Welcome, {name}!',
     adminBadge: 'Admin',
     memberBadge: 'Member',
+
+    // ---------------------------------------------------------------
+    // UI01 — login / register screen (prototype screens 1 and 2).
+    // contract 02 §A v1.5.0 moved the account field from `username` to
+    // `email`, so the labels below are the prototype's, verbatim.
+    // Validation strings live here rather than in `error` because the
+    // `error` group is owned by another file-owner this round.
+    // ---------------------------------------------------------------
+    brandTagline: 'Good food, decided together.',
+    signInHeading: 'Welcome back',
+    signInSubheading: 'Sign in to plan your next meal together.',
+    registerHeading: 'Create an account',
+    registerSubheading: 'Use an email address to join your household.',
+    email: 'Email address',
+    emailPlaceholder: 'you@example.com',
+    displayName: 'Display name',
+    displayNamePlaceholder: 'e.g. Mia Park',
+    confirmPassword: 'Confirm password',
+    confirmPasswordPlaceholder: 'Re-enter your password',
+    passwordHint: 'At least 8 characters',
+    forgotPassword: 'Forgot password?',
+    forgotUnavailable: 'Password recovery is not available yet.',
+    signIn: 'Sign in',
+    signingIn: 'Signing in…',
+    createAccount: 'Create an account',
+    createAccountAction: 'Create account',
+    newToMenuLoop: 'New to MenuLoop?',
+    displayNameNote: 'Your household sees your display name, not your email.',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    errEmailRequired: 'Enter your email address.',
+    errEmailInvalid: 'Enter a valid email address.',
+    errPasswordRequired: 'Enter your password.',
+    errPasswordMin8: 'Password must be at least 8 characters.',
+    errConfirmRequired: 'Re-enter your password.',
+    errConfirmMismatch: 'Passwords do not match.',
+    errDisplayNameRequired: 'Enter a display name.',
   },
 
   setup: {
