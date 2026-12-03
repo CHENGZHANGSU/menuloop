@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Index;
 
+import java.util.Locale;
+
 /**
  * 用户（契约 {@code 01} §2.1，需求 A01）。
  *
@@ -22,11 +24,34 @@ import jakarta.persistence.Index;
  * <p>注册后 {@code familyId} 与 {@code role} 均为 {@code null}（尚未加入家庭），
  * 此时 {@code GET /api/auth/me} 必须显式输出 {@code "familyId": null, "role": null}
  * —— 前端路由守卫靠它判断是否需要跳 /setup（契约 {@code 05} §7）。
+ *
+ * <h3>邮箱唯一性（v1.5.1 修复）</h3>
+ *
+ * 契约 {@code 03} 要求邮箱「<b>全库唯一且忽略大小写</b>」。v1.5.0 只在服务层用
+ * {@code existsByEmailIgnoreCase} 做预检，<b>数据库上没有唯一约束</b>，
+ * 因此并发注册同一邮箱的不同大小写变体可以建出多条记录
+ * （实测：4 个线程写 {@code Probe@dup.test / probe@dup.test / ...} 全部 201，落 4 行）。
+ * 落多行之后 {@code findByEmailIgnoreCase} 返回的是 {@code Optional} 却会有多个候选，
+ * 邮箱登录的行为变成「看数据库返回哪一条」。
+ *
+ * <p>现在的两层防护：
+ * <ol>
+ *   <li>{@link #setEmail} 把邮箱<b>统一归一化为小写</b>（于是「忽略大小写唯一」
+ *       退化成普通唯一，唯一约束才有意义）；</li>
+ *   <li>{@code uk_user_email} 唯一约束在数据库层兜住并发。</li>
+ * </ol>
+ *
+ * <p><b>为什么这里允许多个 {@code NULL}</b>：{@code email} 对用户名通道的老账号可空，
+ * H2 与 PostgreSQL 的唯一约束都<b>不</b>把 {@code NULL} 视为彼此相等，
+ * 因此多个 {@code NULL} 可以共存，不影响历史数据与 username 通道注册（已实测）。
  */
 @Entity
 @Table(
         name = "app_user",
-        uniqueConstraints = @UniqueConstraint(name = "uk_user_username", columnNames = "username"),
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_user_username", columnNames = "username"),
+                @UniqueConstraint(name = "uk_user_email", columnNames = "email")
+        },
         indexes = {
                 @Index(name = "idx_user_family", columnList = "family_id"),
                 @Index(name = "idx_user_email", columnList = "email")
@@ -46,7 +71,7 @@ public class User extends BaseEntity {
     @Column(name = "nickname", nullable = false, length = 32)
     private String nickname;
 
-    /** 邮箱，可空（注册接口不要求）。 */
+    /** 邮箱，可空（username 通道的老账号没有邮箱）。存储时统一归一化为小写。 */
     @Column(name = "email", length = 128)
     private String email;
 
@@ -111,8 +136,26 @@ public class User extends BaseEntity {
         return email;
     }
 
+    /**
+     * 设置邮箱，<b>统一归一化为小写</b>。
+     *
+     * <p>契约 {@code 03} 要求邮箱「全库唯一且忽略大小写」。只要存储侧不归一化，
+     * {@code UNIQUE(email)} 就挡不住 {@code A@x.com} 与 {@code a@x.com} 并存
+     * （数据库唯一约束是大小写敏感的）。归一化之后，「忽略大小写唯一」与
+     * 「普通唯一」等价，索引才真正生效，而且不必依赖各数据库的
+     * {@code CITEXT} 或函数索引——H2 与 PostgreSQL 行为一致。
+     *
+     * <p>用 {@link Locale#ROOT} 而不是默认 locale：土耳其语环境下
+     * {@code "I".toLowerCase()} 会得到无点的 {@code "ı"}，会把 {@code USER@X.COM}
+     * 变成 {@code user@x.com} 之外的怪值，导致「同一邮箱查不到」。
+     */
     public void setEmail(String email) {
-        this.email = email;
+        if (email == null) {
+            this.email = null;
+            return;
+        }
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        this.email = normalized.isEmpty() ? null : normalized;
     }
 
     public String getFamilyId() {

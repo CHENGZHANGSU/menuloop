@@ -74,12 +74,26 @@ public class ShoppingItem extends BaseEntity {
     @Column(name = "actual_quantity", precision = 18, scale = 3)
     private BigDecimal actualQuantity;
 
+    /**
+     * 是否为用户手动添加的采购项（契约 {@code 02} §F v1.2 新增的 {@code POST /api/shopping-lists/items}）。
+     *
+     * <p><b>为什么必须是持久化字段而不是计算属性：</b>
+     * 菜单变更联动（F07，{@code 04} §14）的规则是「手动项<b>不被自动取消</b>，
+     * 只由用户手动处理」。若没有这个标记，F07 无法区分「这条是引擎算出来的」
+     * 与「这条是用户自己加的」，只能一刀切地全部取消或全部保留，
+     * 两者都是错的：前者会删掉用户刚加的东西，后者会让过期需求一直挂在清单上。
+     */
+    @Column(name = "manual", nullable = false)
+    private boolean manual;
+
+    /** 用户为手动项填写的备注（如 {@code "for breakfast"}），可为空。 */
+    @Column(name = "note", length = 200)
+    private String note;
+
     /** 库存分配明细：记录「批次 → 抵扣量」，保证同一批次不重复抵扣。 */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "shopping_item_allocation", joinColumns = @JoinColumn(name = "item_id"))
-    @jakarta.persistence.OrderBy("batchId ASC")
-    private List<Allocation> allocations = new ArrayList<>();
-
+    @jakarta.persistence.OrderBy("batchId ASC")    private List<Allocation> allocations = new ArrayList<>();
     protected ShoppingItem() {
     }
 
@@ -121,12 +135,31 @@ public class ShoppingItem extends BaseEntity {
         @Column(name = "quantity", nullable = false, precision = 18, scale = 3)
         private BigDecimal quantity;
 
+        /**
+         * 被分配批次的到期日（快照，非关联）。
+         *
+         * <p>契约 {@code 01} §2.9 的 {@code allocations[]} 要求带 {@code expiryDate}，
+         * 前端据此向用户解释「为什么抵扣的是这一批」。
+         * <b>快照而不是每次 join {@code Batch}</b>，有两个理由：
+         * <ol>
+         *   <li>清单生成后批次可能被消耗/丢弃，实时 join 会拿到对不上的数据；</li>
+         *   <li>清单页是高频读取，避免每次渲染多一轮查库（F 模块已提示过量问题）。</li>
+         * </ol>
+         */
+        @Column(name = "expiry_date")
+        private java.time.LocalDate expiryDate;
+
         protected Allocation() {
         }
 
         public Allocation(String batchId, BigDecimal quantity) {
+            this(batchId, quantity, null);
+        }
+
+        public Allocation(String batchId, BigDecimal quantity, java.time.LocalDate expiryDate) {
             this.batchId = batchId;
             this.quantity = quantity;
+            this.expiryDate = expiryDate;
         }
 
         public String getBatchId() {
@@ -135,6 +168,10 @@ public class ShoppingItem extends BaseEntity {
 
         public BigDecimal getQuantity() {
             return quantity;
+        }
+
+        public java.time.LocalDate getExpiryDate() {
+            return expiryDate;
         }
     }
 
@@ -206,6 +243,23 @@ public class ShoppingItem extends BaseEntity {
 
     public void setActualQuantity(BigDecimal actualQuantity) {
         this.actualQuantity = actualQuantity;
+    }
+
+    /** 是否为用户手动添加项（F06）。手动项在菜单变更联动（F07）时不被自动取消。 */
+    public boolean isManual() {
+        return manual;
+    }
+
+    public void setManual(boolean manual) {
+        this.manual = manual;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
     }
 
     public List<Allocation> getAllocations() {

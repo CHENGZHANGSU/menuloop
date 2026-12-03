@@ -1,0 +1,207 @@
+/**
+ * MenuLoop design tokens — contract 12 §1 (colours), §3 (shell), §4 (radii).
+ *
+ * SOURCE OF TRUTH: `前端设计/MenuLoop.html`, `<style>` block.
+ * Every colour below is either one of the 12 `:root` variables the prototype
+ * declares, or a bare hex lifted verbatim out of a prototype rule and given a
+ * name here. Nothing is invented; the "derived" section exists precisely so
+ * that component <style> blocks never have to repeat a raw hex.
+ *
+ * RULE FOR VIEW AUTHORS (FE-1/2/3): use these variables. If a colour you need
+ * is not here, ask FE-0 to add it — do not type a hex into a .vue file.
+ */
+
+:root {
+  /* ------------------------------------------------------------------ *
+   * 1. Core palette — contract 12 §1, copied verbatim.
+   * ------------------------------------------------------------------ */
+  --paper: #f8f6ee; /* page background (warm off-white) */
+  --white: #fffdf8; /* card surface — NEVER pure #fff */
+  --ink: #182b22; /* primary text (near-black green) */
+  --muted: #586458; /* secondary text */
+  --line: #e3e4d6; /* hairline / border */
+  --green: #214c3a; /* brand green: primary button, logo, active nav */
+  --mint: #e2ead9; /* pale green surface: icon box, default badge */
+  --lime: #dce9b3; /* bright lime: selected state, emphasis */
+  --rust: #943b27; /* danger / expired / hard veto */
+  --peach: #fae1d3; /* warm danger surface */
+  --tan: #f0e8d4; /* khaki neutral surface */
+  --gold: #75603a; /* text on tan */
+
+  /* ------------------------------------------------------------------ *
+   * 2. Derived colours — contract 12 §1 "衍生色" table.
+   *    Each was a bare hex in the prototype; named here.
+   * ------------------------------------------------------------------ */
+  --line-warm: #f0d9c9; /* .card.warm border */
+  --line-tint: #dce5d4; /* .card.tint border */
+  --line-input: #d8dece; /* .input border */
+  --line-outline: #ccd4c4; /* .action.outline border */
+  --surface-ghost: #efefe7; /* .badge.ghost background */
+  --text-placeholder: #667067; /* .input.empty text */
+  --surface-sidebar: #f0f1e7; /* .sidebar background */
+  --text-on-dark: #e0eadf; /* .card.dark p / .small */
+  --kicker-on-dark: #dce9b3; /* .card.dark .kicker */
+  --surface-photo: #e8d8be; /* .photo placeholder background */
+  --focus-ring: #54804c; /* :focus-visible outline */
+  --shadow-toast: #14271b38; /* #toast box-shadow */
+
+  /* ------------------------------------------------------------------ *
+   * 3. Further derived colours — additional bare hexes lifted from the
+   *    prototype that the 11 components / overlays / shell genuinely use.
+   *    (Reported in the FE-0 delivery note; all are prototype-verbatim.)
+   * ------------------------------------------------------------------ */
+  --surface-warm-card: #f8e8dd; /* .card.warm background */
+  --surface-neutral: #eeeee3; /* .info.neutral, .matrix .none */
+  --surface-segments: #edede1; /* .segments track */
+  --surface-sidebar-active: #e3ecd2; /* .sidebar .navitem.active */
+  --surface-hover-outline: #eef0e6; /* .action.outline:hover */
+  --surface-hover-tile: #eaf0e2; /* .dish-tile:hover, .ref-tile:hover */
+  --on-mark: #e6edc6; /* logo glyph on .mark */
+  --ring-empty-art: #bfcdb9; /* .empty-art::before ring */
+  --ring-empty-art-alt: #cbd7c4; /* .empty-art::after ring */
+  --track-progress: #d9e1d3; /* .progress track */
+  --fill-progress: #477551; /* .progress b, .swatch */
+  --line-check: #a4b2a4; /* .check border (unchecked) */
+  --line-grip: #c6cbbb; /* .grip */
+  --line-selected: #c9dba1; /* .voteopt.selected border */
+  --line-skip: #e7dabe; /* .voteopt.skip border */
+  --splash-ink: #f3f1dd; /* .splash-art .brand */
+  --splash-note: #e4ebcb; /* .splash-art .brandnote */
+  --record-dot: #f5b2a2; /* .record-dot */
+
+  /* Avatar tones — .avatar.a1/.a2/.a3 (deterministic per member index). */
+  --avatar-1-bg: #f5d5c5;
+  --avatar-1-ink: #7c392a;
+  --avatar-2-bg: #ece2c5;
+  --avatar-2-ink: #61481f;
+  --avatar-3-bg: #dce9ce;
+  --avatar-3-ink: #31503b;
+
+  /* Scrims and shadows (all prototype-verbatim). */
+  --scrim-app: #18291f77; /* .app-scrim */
+  --scrim-sheet: rgba(22, 32, 23, 0.45); /* .sheetoverlay */
+  --shadow-sheet: #14241f22; /* .sheet */
+  --shadow-dialog: #182b2240; /* .dialog, .modal-content */
+  --shadow-notice: #10302338; /* .notice */
+  --shadow-segment: #28362e18; /* .segments .active */
+  --shadow-frame: #182b2220; /* .ref-frame */
+  --hero-scrim-top: #151d15bb; /* .hero-photo::after gradient stop */
+
+  /* ------------------------------------------------------------------ *
+   * 4. Radii ladder — contract 12 §6.5, fixed and non-negotiable.
+   * ------------------------------------------------------------------ */
+  --radius-card: 17px;
+  --radius-button: 12px;
+  --radius-input: 11px;
+  --radius-iconbox: 11px;
+  --radius-badge: 7px;
+  --radius-pill: 30px;
+
+  /* Secondary radii observed in the prototype (dialog, sheet, thumbs…). */
+  --radius-mark: 11px;
+  --radius-thumb: 11px;
+  --radius-thumb-lg: 13px;
+  --radius-tile: 13px;
+  --radius-stat: 13px;
+  --radius-note: 8px;
+  --radius-tiny-button: 9px;
+  --radius-grip: 9px;
+  --radius-check: 6px;
+  --radius-voteopt: 8px;
+  --radius-nav-mobile: 10px;
+  --radius-nav-desktop: 10px;
+  --radius-hero: 19px;
+  --radius-empty-art: 20px;
+  --radius-progress: 20px;
+  --radius-dialog: 22px;
+  --radius-sheet: 25px;
+  --radius-splash: 23px;
+  --radius-card-lg: 14px; /* .housecard .iconbox */
+  --radius-dialog-iconbox: 13px;
+  --radius-full: 50%;
+
+  /* ------------------------------------------------------------------ *
+   * 5. Spacing scale.
+   *    The prototype uses a 1px-grained set (5, 6, 7, 8, 9, 10, 11, 12,
+   *    13, 14, 15, 17, 18, 21, 23, 24, 30, 32). They are tokenised so a
+   *    view never hard-codes a magic number that drifts from the shell.
+   * ------------------------------------------------------------------ */
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-11: 11px;
+  --space-13: 13px;
+  --space-14: 14px;
+  --space-15: 15px;
+  --space-17: 17px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-21: 21px;
+  --space-23: 23px;
+  --space-24: 24px;
+  --space-30: 30px;
+  --space-32: 32px;
+
+  /* Named spacing used by the shell (contract 12 §3.1). */
+  --shell-gutter: 21px; /* mobile main padding + sheet padding */
+  --shell-gutter-wide: 30px; /* desktop main padding */
+  --sidebar-width: 205px;
+  --sidebar-pad-y-top: 24px;
+  --sidebar-pad-y-bottom: 18px;
+  --sidebar-pad-x: 15px;
+  --sidebar-gap: 32px;
+  --shell-max: 1160px;
+  --workspace-max: 750px;
+  --toolbar-height: 49px;
+  --mobile-nav-height: 64px;
+
+  /* ------------------------------------------------------------------ *
+   * 6. Motion.
+   * ------------------------------------------------------------------ */
+  --duration-fast: 120ms; /* prototype: background-color 120ms */
+  --duration-base: 180ms;
+  --duration-toast: 3200ms; /* contract 12 §4.1 auto-dismiss */
+  --ease-standard: ease;
+
+  /* ------------------------------------------------------------------ *
+   * 7. Z-index ladder — prototype values, named.
+   * ------------------------------------------------------------------ */
+  --z-status: 3;
+  --z-footer: 4;
+  --z-notice: 5;
+  --z-sheet-overlay: 7;
+  --z-sheet: 8;
+  --z-mobile-nav: 10;
+  --z-overlay: 100;
+  --z-toast: 120;
+
+  /* ------------------------------------------------------------------ *
+   * 8. Typography.
+   *    Fraunces and Manrope ship as local variable woff2 files decoded out
+   *    of the prototype (no base64 in the bundle, no CDN dependency).
+   *    The Georgia/Arial fallbacks keep the layout upright offline.
+   * ------------------------------------------------------------------ */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Manrope', Arial, sans-serif;
+  --font-weight-display: 560; /* h1/h2 — Fraunces variable axis */
+  --font-weight-display-strong: 650; /* .logo */
+  --line-height-display: 0.99;
+  --tracking-display: -1.45px;
+}
+
+/* ------------------------------------------------------------------ *
+ * Accessibility / platform.
+ * ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+  /* Minimum touch target (contract 05 §10). Components keep the prototype's
+     visual size and expand the hit area to this value instead. */
+  --tap-min: 44px;
+}

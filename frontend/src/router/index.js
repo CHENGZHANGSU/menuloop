@@ -18,58 +18,36 @@
  */
 
 import { createRouter, createWebHistory } from 'vue-router'
-import { h } from 'vue'
 import HomeView from '../views/HomeView.vue'
+import LoginView from '../views/LoginView.vue'
+import FamilySetupView from '../views/FamilySetupView.vue'
 import { useAuthStore } from '../stores/auth.js'
-
-/**
- * PLACEHOLDER COMPONENTS — deliberately inline.
- *
- * The login and setup screens are still in the UI planning stage, so no file is
- * created under `views/` and no styling is applied. These two render functions
- * exist only so the router table is complete and the guard is testable end to
- * end; each is replaced by a real view in the UI phase.
- *
- * They render bare text (no classes), so they cannot be mistaken for a designed
- * page. NOTE: Vue 3 removed `this.$createElement`; the render option receives no
- * helper argument, so `h` is imported from 'vue' directly.
- */
-const PlaceholderLogin = {
-  name: 'PlaceholderLogin',
-  render() {
-    return h('div', { 'data-placeholder': 'ui01-login' }, 'UI01 Login (pending)')
-  },
-}
-
-const PlaceholderSetup = {
-  name: 'PlaceholderSetup',
-  render() {
-    return h('div', { 'data-placeholder': 'ui02-setup' }, 'UI02 Family setup (pending)')
-  },
-}
 
 /**
  * Route table.
  *
- * UI01–UI13 are all listed so the navigation surface is settled, but only the
- * three P0 entry points the current milestone covers have a component. The other
- * ten point at the same placeholder and carry a TODO — wiring them to real views
- * is a one-line change each once the UI plan lands.
+ * UI01, UI02 and UI03 have real views. The remaining ten screens point at
+ * HomeView as a deliberate stop-gap so the navigation surface is settled and
+ * every route is reachable; wiring them to real views is a one-line change each
+ * once the UI plan lands.
  */
 export const routes = [
   {
     path: '/login',
     name: 'login',
-    component: PlaceholderLogin,
+    component: LoginView,
     meta: { public: true, layout: 'auth', ui: 'UI01' },
-    // TODO(UI01): replace PlaceholderLogin with views/LoginView.vue
+    // UI01 stays a single route: login and register are two modes of one screen
+    // (the page-and-route spec lists one page, UI01, for both).
   },
   {
     path: '/setup',
     name: 'setup',
-    component: PlaceholderSetup,
+    component: FamilySetupView,
     meta: { layout: 'auth', ui: 'UI02' },
-    // TODO(UI02): replace PlaceholderSetup with views/FamilySetupView.vue
+    // Not `public`: the guard must know whether the visitor is authenticated
+    // before deciding between /setup and /login. A user who already has a
+    // family is bounced to / by rule 4 below.
   },
   {
     path: '/',

@@ -53,16 +53,16 @@
             <version>${jjwt.version}</version>
             <scope>runtime</scope>
         </dependency>
-        <dependency>
-            <groupId>org.springframework</groupId>
-            <artifactId>spring-webmvc</artifactId>
-            <version>7.1.0</version>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot</artifactId>
-            <version>4.2.0</version>
-        </dependency>
+        <!--
+          ⚠️ 此处曾错误地显式钉住两个 Boot 4 / Spring 7 的版本：
+              org.springframework:spring-webmvc:7.1.0
+              org.springframework.boot:spring-boot:4.2.0
+          它们覆盖了 spring-boot-starter-web 带来的 6.1.14 / 3.3.5，
+          导致 Spring Boot 3.3.5 启动即崩：NoSuchFieldError: ESCAPE_CHARACTER
+          （Boot 4.2.0 的 PropertySourcesPlaceholdersResolver 访问 spring-core 6.x 不存在的字段）。
+          表现为 10 个 Spring 上下文测试全 ERROR，而 32 个纯 POJO 测试照常通过。
+          **不要重新加回来**；版本由 spring-boot-starter-parent 统一管理。
+        -->
     </dependencies>
     <build><plugins>
         <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
