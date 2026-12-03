@@ -93,11 +93,22 @@ public class FamilyService {
      * 通过邀请码加入家庭（A03）。
      *
      * <p>错误码：已在家庭 {@code 40910}；邀请码无效 {@code 40402}。
+     *
+     * <p><b>大小写不敏感</b>：邀请码生成时是 6 位大写 Crockford Base32
+     * （{@code IdGenerator.inviteCode()}），但用户从微信里复制、手打、或让前端
+     * 自动小写化之后都会得到小写形式。这里统一 {@code toUpperCase} 归一化，
+     * 因此 {@code demo01} 与 {@code DEMO01} 等价（已实测两者都能加入）。
+     *
+     * <p>用 {@link Locale#ROOT} 而不是默认 locale：土耳其语等 locale 下
+     * {@code "i".toUpperCase()} 会得到 {@code "İ"}（带点），
+     * 使 {@code demo01} 归一化成查不到的怪值。邀请码字符集里虽然没有 {@code i}
+     * （Crockford Base32 刻意去掉了 I/L/O/U），但用户可能输入任意字符，
+     * 用 ROOT 是把这条路彻底封死。
      */
     @Transactional
     public JoinResult join(String userId, String inviteCode) {
-        String code = inviteCode == null ? null : inviteCode.trim().toUpperCase();
-        if (code == null || code.isEmpty()) {
+        String code = normalizeInviteCode(inviteCode);
+        if (code == null) {
             throw new ApiException(ErrorCode.INVALID_INVITE_CODE);
         }
 
@@ -240,6 +251,28 @@ public class FamilyService {
     private User requireUser(String userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.AUTHENTICATION_REQUIRED));
+    }
+
+    /**
+     * 邀请码归一化：去首尾空白、全角空格、转大写。
+     *
+     * <p>返回 {@code null} 表示「无效到不值得查库」，由调用方直接报 {@code 40402}。
+     *
+     * <p>除 {@link String#trim()} 之外还剥掉不换行空格（{@code U+00A0}）与
+     * 全角空格（{@code U+3000}）：从网页/微信复制邀请码时常常带上这两种，
+     * 而 {@code trim()} 只处理 {@code <= U+0020}，会让用户看到「Invalid invite code」
+     * 却怎么也看不出哪里多了个字符。
+     */
+    private static String normalizeInviteCode(String inviteCode) {
+        if (inviteCode == null) {
+            return null;
+        }
+        String stripped = inviteCode
+                .replace('\u00A0', ' ')
+                .replace('\u3000', ' ')
+                .trim()
+                .toUpperCase(java.util.Locale.ROOT);
+        return stripped.isEmpty() ? null : stripped;
     }
 
     /** 生成不冲突的邀请码。 */

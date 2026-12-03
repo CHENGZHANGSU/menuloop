@@ -124,23 +124,71 @@ export const t = {
     errDisplayNameRequired: 'Enter a display name.',
   },
 
+  // -----------------------------------------------------------------
+  // UI02 — /setup. Prototype screens 3–6, verbatim.
+  // The prototype says "household" on this flow and "family" in the API;
+  // the user-facing copy keeps the prototype's word.
+  // -----------------------------------------------------------------
   setup: {
     title: 'Set up your family',
-    subtitle: 'Create a new family, or join one with an invite code.',
-    createTitle: 'Create a family',
-    createHint: 'You will become the admin of this family.',
-    familyName: 'Family name',
-    familyNamePlaceholder: 'e.g. The Tan Family',
-    create: 'Create family',
+    subtitle: 'Share a fridge, meal plans and shopping lists.',
+    accountSetup: 'Account setup',
+    headingLine1: 'Set up your',
+    headingLine2: 'household',
+
+    // Screen 3 — create card
+    createTitle: 'Create a household',
+    createHint: 'Start a shared space for your family.',
+    create: 'Create household',
     creating: 'Creating…',
-    joinTitle: 'Join a family',
-    joinHint: 'Ask your family admin for the 6-character invite code.',
+    sheetSubtitle: "You'll be the household admin.",
+    familyName: 'Household name',
+    familyNamePlaceholder: 'e.g. The Park household',
+    sheetInfo: 'You can invite others once your shared space is ready.',
+
+    // Screen 3 — join card
+    joinTitle: 'Join a household',
+    joinHint: 'Enter an invite code from a member.',
     inviteCode: 'Invite code',
-    inviteCodePlaceholder: 'e.g. A7K2QX',
-    join: 'Join family',
+    inviteCodePlaceholder: 'Enter code',
+    join: 'Join household',
     joining: 'Joining…',
-    created: 'Family created.',
-    joined: 'You have joined the family.',
+
+    // Screen 5 — confirmation dialog
+    confirmTitle: 'Join this household?',
+    confirmSubtitle: 'You will join as a member.',
+    confirmCodeNote: "Make sure this code came from someone you know.",
+
+    // Screen 6 — the code is unusable (40402)
+    expiredTitle: 'Invite expired',
+    expiredSubtitle: 'Ask a household member for a new code.',
+    expiredCardTitle: "This code can't be used",
+    expiredCardBody: 'Enter a current code to join the household.',
+    expiredNote: 'Invite codes can expire or be replaced.',
+    tryAnotherCode: 'Try another code',
+    backToJoin: 'Back to the invite code',
+
+    // Create success — the invite code reveal.
+    // Required by `02-前端需求-Vue/页面与路由.md` UI02: show the invite code after
+    // a successful create, and guide the user to invite members. A new admin has
+    // nobody to ask for the code, so the app hands it to them before they leave.
+    createdTitle: 'Your household is ready',
+    createdSubtitle: 'Share this code so your family can join.',
+    createdKicker: 'Invite code',
+    createdNote: 'Find this code again any time under Household.',
+    copyCode: 'Copy invite code',
+    copied: 'Code copied',
+    copyFailed: 'Could not copy. Select the code and copy it manually.',
+    continueToHome: 'Continue to MenuLoop',
+
+    // Local validation. The 40001 message from the server wins when present;
+    // these only cover the empty-input case, which is caught before the request.
+    errNameRequired: 'Enter a household name.',
+    errCodeRequired: 'Enter an invite code.',
+
+    // Legacy keys kept for callers that already reference them.
+    created: 'Household created.',
+    joined: 'You have joined the household.',
     inviteCodeLabel: 'Invite code',
     shareInvite: 'Share this code with your family members.',
   },
