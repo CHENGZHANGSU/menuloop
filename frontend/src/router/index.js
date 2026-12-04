@@ -23,6 +23,7 @@ import LoginView from '../views/LoginView.vue'
 import FamilySetupView from '../views/FamilySetupView.vue'
 import FamilyView from '../views/FamilyView.vue'
 import FridgeView from '../views/FridgeView.vue'
+import RecommendView from '../views/RecommendView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 /**
@@ -73,7 +74,7 @@ export const routes = [
   {
     path: '/menu/recommend',
     name: 'recommend',
-    component: HomeView, // TODO(UI05): views/RecommendView.vue — candidates & reasons
+    component: RecommendView, // UI05: candidates & reasons
     meta: { layout: 'main', ui: 'UI05' },
   },
   {
