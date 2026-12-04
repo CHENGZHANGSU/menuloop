@@ -1,5 +1,6 @@
 package com.menuloop.domain;
 
+import com.menuloop.decision.ConsensusEngine;
 import com.menuloop.domain.enums.ConsensusLevel;
 import com.menuloop.domain.enums.CycleStatus;
 import com.menuloop.domain.enums.MealType;
@@ -10,6 +11,7 @@ import com.menuloop.domain.model.Vote;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,6 +26,18 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>#7 门槛：1 人投票不通过</li>
  *   <li>#8 未投票不计入分母</li>
  * </ul>
+ *
+ * <h3>2026-12-04 修正：删除私有副本，改为 import 生产类</h3>
+ *
+ * 本文件此前自带 {@code private static boolean quorumMet()} 与
+ * {@code private static ConsensusLevel classify()} 两份<b>生产逻辑的副本</b>，
+ * 然后对着副本断言 —— 生产代码把 {@code avg > 0} 写成 {@code avg >= 0} 时测试照样绿。
+ * 契约 {@code 15} §1.1 把它列为项目最严重的质量缺陷
+ * （「#6/#7/#8 实际上一条都没被验证」）。
+ *
+ * <p>现在改为直接调用 {@link ConsensusEngine} 的静态函数，
+ * 真断言搬进了 {@code com.menuloop.decision.ConsensusEngineTest}；
+ * 本文件保留这几条作为<b>回归门禁</b>，任何一处公式漂移都会立刻红。
  *
  * <p>刻意<b>不启动 Spring 容器</b>：这些是契约里最容易被改错的地方，
  * 必须能在几百毫秒内反复验证，而不是每次等 10 秒的上下文启动。
@@ -84,40 +98,29 @@ class VoteScoringTest {
     @Test
     @DisplayName("#7 1 人投票不通过门槛（至少 2 人）")
     void singleVoterFailsQuorum() {
-        // 3 名成员的周期，只有 1 人投票
-        assertThat(quorumMet(1, 3)).isFalse();
+        // 3 名成员的周期，只有 1 人投票。
+        // 若把 ConsensusEngine.checkQuorum 的 >= 写成 >，这条会红。
+        assertThat(ConsensusEngine.checkQuorum(1, 3)).isFalse();
     }
 
     @Test
     @DisplayName("#7 2 人投票、3 名成员 → 通过（≥2 且 ≥ceil(3/2)=2）")
     void twoOfThreePassesQuorum() {
-        assertThat(quorumMet(2, 3)).isTrue();
+        assertThat(ConsensusEngine.checkQuorum(2, 3)).isTrue();
     }
 
     @Test
     @DisplayName("#7 达到半数即通过：2 人投票、4 名成员 → 通过")
     void halfOfFourPassesQuorum() {
-        assertThat(quorumMet(2, 4)).isTrue();
+        assertThat(ConsensusEngine.checkQuorum(2, 4)).isTrue();
     }
 
     @Test
     @DisplayName("#7 不足半数不通过：2 人投票、6 名成员 → 不通过（需要 3 人）")
     void belowHalfFailsQuorum() {
-        assertThat(quorumMet(2, 6)).isFalse();
-        assertThat(quorumMet(3, 6)).isTrue();
-    }
-
-    /**
-     * 契约 {@code 04} §8 的门槛公式，独立实现一遍用于验证。
-     *
-     * <pre>
-     * required = ceil(memberCount / 2)
-     * return participantCount >= 2 AND participantCount >= required
-     * </pre>
-     */
-    private static boolean quorumMet(int participantCount, int memberCount) {
-        int required = (memberCount + 1) / 2;   // ceil(memberCount/2)，整数除法向上取整
-        return participantCount >= 2 && participantCount >= required;
+        // 若把 requiredParticipants 的 ceil 写成 floor，2/6 会错误地通过 → 红
+        assertThat(ConsensusEngine.checkQuorum(2, 6)).isFalse();
+        assertThat(ConsensusEngine.checkQuorum(3, 6)).isTrue();
     }
 
     // ---------------- #6 共识分类边界 ----------------
@@ -125,33 +128,38 @@ class VoteScoringTest {
     @Test
     @DisplayName("#6 平均分 1.5 → HIGH_CONSENSUS（边界含等于）")
     void avgExactlyOnePointFiveIsHighConsensus() {
-        assertThat(classify(new int[]{2, 1})).isEqualTo(ConsensusLevel.HIGH_CONSENSUS);
+        // 若把 classify 的 >= 1.5 写成 > 1.5，这条会红
+        assertThat(ConsensusEngine.classify(new BigDecimal("1.5")))
+                .isEqualTo(ConsensusLevel.HIGH_CONSENSUS);
     }
 
     @Test
     @DisplayName("#6 平均分 0 → NOT_RECOMMENDED（边界含等于）")
     void avgExactlyZeroIsNotRecommended() {
-        // (1 + -1) / 2 = 0
-        assertThat(classify(new int[]{1, -1})).isEqualTo(ConsensusLevel.NOT_RECOMMENDED);
+        // 若把 classify 的 avg > 0 写成 avg >= 0，这条会从 NOT_RECOMMENDED 变 DISPUTED → 红
+        assertThat(ConsensusEngine.classify(new BigDecimal("0.00")))
+                .isEqualTo(ConsensusLevel.NOT_RECOMMENDED);
     }
 
     @Test
     @DisplayName("#6 平均分 0.5 → DISPUTED（0 < avg < 1.5）")
     void avgBetweenZeroAndOnePointFiveIsDisputed() {
-        // (1 + 0) 不存在 0 分，用 (2 + -1)/2 = 0.5
-        assertThat(classify(new int[]{2, -1})).isEqualTo(ConsensusLevel.DISPUTED);
+        assertThat(ConsensusEngine.classify(new BigDecimal("0.5")))
+                .isEqualTo(ConsensusLevel.DISPUTED);
     }
 
     @Test
     @DisplayName("#6 平均分 -1 → NOT_RECOMMENDED")
     void negativeAvgIsNotRecommended() {
-        assertThat(classify(new int[]{-1, -1})).isEqualTo(ConsensusLevel.NOT_RECOMMENDED);
+        assertThat(ConsensusEngine.classify(new BigDecimal("-1")))
+                .isEqualTo(ConsensusLevel.NOT_RECOMMENDED);
     }
 
     @Test
     @DisplayName("#6 全 WANT → HIGH_CONSENSUS")
     void allWantIsHighConsensus() {
-        assertThat(classify(new int[]{2, 2, 2})).isEqualTo(ConsensusLevel.HIGH_CONSENSUS);
+        assertThat(ConsensusEngine.classify(new BigDecimal("2")))
+                .isEqualTo(ConsensusLevel.HIGH_CONSENSUS);
     }
 
     // ---------------- #8 未投票不计入分母 ----------------
@@ -160,48 +168,31 @@ class VoteScoringTest {
     @DisplayName("#8 未投票不计入分母：3 名成员仅 2 人投票，平均分按 2 人算")
     void nonVotersExcludedFromDenominator() {
         // WANT(+2) + OKAY(+1) = 3
-        //   按投票人数 2 计 → 1.5 → HIGH_CONSENSUS
+        //   按投票人数 2 计 → 1.5 → HIGH_CONSENSUS（正确）
         //   按用餐成员 3 计 → 1.0 → DISPUTED（错误行为）
-        int[] scorerVotes = {2, 1};
-        assertThat(classify(scorerVotes)).isEqualTo(ConsensusLevel.HIGH_CONSENSUS);
+        BigDecimal avg = ConsensusEngine.computeAvg(java.util.List.of(
+                new Vote("c1", "r1", "u1", VoteChoice.WANT, VetoType.NONE, null),
+                new Vote("c1", "r1", "u2", VoteChoice.OKAY, VetoType.NONE, null)));
 
-        // 反证：若误用成员总数做分母会得到 DISPUTED，说明本用例确实能区分两种实现
-        java.math.BigDecimal sum = java.math.BigDecimal.valueOf(3);
-        java.math.BigDecimal wrongAvg = sum.divide(java.math.BigDecimal.valueOf(3), 10,
-                java.math.RoundingMode.HALF_UP);
-        assertThat(wrongAvg.compareTo(new java.math.BigDecimal("1.5")) < 0).isTrue();
+        assertThat(avg).isEqualByComparingTo("1.50");
+        assertThat(ConsensusEngine.classify(avg)).isEqualTo(ConsensusLevel.HIGH_CONSENSUS);
+
+        // 反证：若误用成员总数(3)做分母会得到 DISPUTED，说明本用例确实能区分两种实现
+        BigDecimal wrongAvg = BigDecimal.valueOf(3)
+                .divide(BigDecimal.valueOf(3), 10, java.math.RoundingMode.HALF_UP);
+        assertThat(ConsensusEngine.classify(wrongAvg))
+                .as("用 3 做分母会落到 DISPUTED，本用例因此能区分两种实现")
+                .isEqualTo(ConsensusLevel.DISPUTED);
     }
 
     @Test
     @DisplayName("#8 无人投票 → NOT_RECOMMENDED，且 avgScore 为 0")
     void noVotesMeansNotRecommended() {
-        assertThat(classify(new int[]{})).isEqualTo(ConsensusLevel.NOT_RECOMMENDED);
-    }
-
-    /**
-     * 契约 {@code 04} §7 的分类逻辑，用 {@code BigDecimal} 比较（禁止 double）。
-     *
-     * <p>分母<b>只取实际投票数</b>（{@code scores.length}），未投票成员不计入 —— 断言 #8。
-     * 无人投票时按契约直接返回 {@code NOT_RECOMMENDED}。
-     */
-    private static ConsensusLevel classify(int[] scores) {
-        if (scores.length == 0) {
-            return ConsensusLevel.NOT_RECOMMENDED;
-        }
-        java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
-        for (int s : scores) {
-            sum = sum.add(java.math.BigDecimal.valueOf(s));
-        }
-        java.math.BigDecimal avg = sum.divide(
-                java.math.BigDecimal.valueOf(scores.length), 10, java.math.RoundingMode.HALF_UP);
-
-        if (avg.compareTo(new java.math.BigDecimal("1.5")) >= 0) {
-            return ConsensusLevel.HIGH_CONSENSUS;
-        }
-        if (avg.compareTo(java.math.BigDecimal.ZERO) > 0) {
-            return ConsensusLevel.DISPUTED;
-        }
-        return ConsensusLevel.NOT_RECOMMENDED;
+        // 若 computeAvg 对空票返回 null，下面第一行会红（契约 01 §2.8 禁止 null）
+        BigDecimal avg = ConsensusEngine.computeAvg(java.util.List.of());
+        assertThat(avg).isNotNull();
+        assertThat(avg).isEqualByComparingTo("0.00");
+        assertThat(ConsensusEngine.classify(avg)).isEqualTo(ConsensusLevel.NOT_RECOMMENDED);
     }
 
     // ---------------- 状态机与截止判定 ----------------

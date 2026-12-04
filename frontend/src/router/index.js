@@ -24,6 +24,8 @@ import FamilySetupView from '../views/FamilySetupView.vue'
 import FamilyView from '../views/FamilyView.vue'
 import FridgeView from '../views/FridgeView.vue'
 import RecommendView from '../views/RecommendView.vue'
+import VoteView from '../views/VoteView.vue'
+import ResultView from '../views/ResultView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 /**
@@ -80,13 +82,13 @@ export const routes = [
   {
     path: '/menu/vote/:decisionId',
     name: 'vote',
-    component: HomeView, // TODO(UI06): views/VoteView.vue — server-clock countdown
+    component: VoteView, // UI06: ballot + server-clock countdown (module E)
     meta: { layout: 'main', ui: 'UI06' },
   },
   {
     path: '/menu/result/:decisionId',
     name: 'result',
-    component: HomeView, // TODO(UI07): views/ResultView.vue — consensus & confirm
+    component: ResultView, // UI07: consensus results, confirm / restart (module E)
     meta: { layout: 'main', ui: 'UI07', admin: true },
   },
   {

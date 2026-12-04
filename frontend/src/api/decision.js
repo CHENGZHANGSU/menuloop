@@ -74,6 +74,25 @@ export function vote(id, votes) {
 }
 
 /**
+ * GET /api/decisions/{id} — cycle metadata + candidates in one read (contract v1.2).
+ *
+ * UI06 needs the candidate list to render the ballot. `/progress` deliberately
+ * carries no candidate array (contract 02 §E), so without this endpoint the view
+ * has to reconstruct names from the recommend store and fall back to the recipe
+ * library — which degrades to "Dish" on a hard refresh. This is the contract's
+ * intended source.
+ *
+ * `candidates[].ingredients` lets the client *display* why a dish is unsafe, but
+ * the authoritative EXCLUDED_HARD verdict still comes from `/results` (02 §E).
+ *
+ * @param {string} id
+ * @returns {Promise<{ cycle: MenuCycle }>}
+ */
+export function get(id) {
+  return request.get(`/decisions/${encodeURIComponent(id)}`)
+}
+
+/**
  * GET /api/decisions/{id}/progress
  * Carries `serverTime`; the returned `notVoted`/`votedMembers` drive the progress
  * bar. `requiredParticipants` is NOT part of this payload — it only exists on the
@@ -143,6 +162,7 @@ export default {
   create,
   publish,
   vote,
+  get,
   progress,
   results,
   settle,
