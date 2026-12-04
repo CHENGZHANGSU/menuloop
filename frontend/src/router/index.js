@@ -30,13 +30,11 @@ import MenuDetailView from '../views/MenuDetailView.vue'
 import ShoppingView from '../views/ShoppingView.vue'
 import FeedbackView from '../views/FeedbackView.vue'
 import TasteMemoryView from '../views/TasteMemoryView.vue'
+import StatsView from '../views/StatsView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 /**
- * Route table.
- *
- * UI01-UI12 have real views. UI13 still points at HomeView as a deliberate
- * stop-gap: its H01-H03 schemas are P1 and the data module is not landed yet.
+ * Route table — UI01–UI13 all have real views (contract 02 §H for UI13).
  */
 export const routes = [
   {
@@ -126,7 +124,7 @@ export const routes = [
   {
     path: '/family/stats',
     name: 'stats',
-    component: HomeView, // TODO(UI13): views/StatsView.vue — P1, contract schema pending
+    component: StatsView, // UI13: data overview (module H, H01-H03)
     meta: { layout: 'main', ui: 'UI13' },
   },
 

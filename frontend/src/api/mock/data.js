@@ -669,30 +669,84 @@ export const feedbackHints = {
 }
 
 /**
- * GET /api/stats/*  — contract 02 §H defines no response body yet.
- * These shapes are provisional and marked as such; they will be replaced once
- * the contract owner publishes the three schemas (reported as gap S6).
+ * GET /api/stats/* — contract 02 §H (v1.12.0, H01-H03).
+ *
+ * All `rate` fields are server-owned JSON numbers in 0-1 rounded to 2 decimals;
+ * the fixtures below are self-consistent (rate = consumed / total, 2dp) so a
+ * mock session and a live session have the same shape and semantics.
+ * `periodDays` is the statistics window, not the near-expiry threshold.
  */
 export const stats = {
   ingredientUtilization: {
-    provisional: true,
-    expiringConsumedRate: 0.67,
-    items: [
-      { ingredientId: 'i_egg', ingredientName: 'Egg', expiringBatches: 1, consumed: 1 },
-      { ingredientId: 'i_tomato', ingredientName: 'Tomato', expiringBatches: 1, consumed: 0 },
+    periodDays: 30,
+    totalExpiringBatches: 8,
+    consumedExpiringBatches: 6,
+    utilizationRate: 0.75,
+    byCategory: [
+      { category: 'VEGETABLE', total: 5, consumed: 4, rate: 0.8 },
+      { category: 'MEAT', total: 3, consumed: 2, rate: 0.67 },
     ],
   },
   recipePreference: {
-    provisional: true,
-    mostLoved: [{ recipeId: 'r_01', recipeName: 'Tomato Egg Stir-fry', loveCount: 2 }],
-    mostDisputed: [{ recipeId: 'r_03', recipeName: 'Chicken Rice Bowl', detail: '1 LOVE vs 1 NEVER' }],
+    topLoved: [
+      { recipeId: 'r_01', name: 'Tomato Egg Stir-fry', loveCount: 5 },
+      { recipeId: 'r_03', name: 'Chicken Rice Bowl', loveCount: 4 },
+      { recipeId: 'r_06', name: 'Spinach with Garlic', loveCount: 3 },
+      { recipeId: 'r_02', name: 'Garlic Broccoli', loveCount: 2 },
+    ],
+    disputed: [
+      { recipeId: 'r_05', name: 'Kung Pao Chicken', loveCount: 2, neverCount: 1 },
+      { recipeId: 'r_04', name: 'Coriander Egg Drop Soup', loveCount: 1, neverCount: 3 },
+    ],
   },
   decisionCompletion: {
-    provisional: true,
-    cycleCount: 3,
-    participationRate: 0.78,
-    consensusRate: 0.5,
+    totalCycles: 8,
+    confirmedCycles: 6,
+    restartedCycles: 2,
+    averageParticipationRate: 0.83,
+    highConsensusRate: 0.71,
   },
+}
+
+/**
+ * The `periodDays` control (7/30/90) is a query parameter. The backend returns a
+ * different window for each value, so the mock must too — otherwise the view
+ * would always display "Last 30 days" no matter what the user selects. Each
+ * variant keeps the contract shape and self-consistent counts/rates (2dp).
+ */
+const STATS_BY_PERIOD = {
+  7: {
+    periodDays: 7,
+    totalExpiringBatches: 5,
+    consumedExpiringBatches: 4,
+    utilizationRate: 0.8,
+    byCategory: [
+      { category: 'VEGETABLE', total: 3, consumed: 3, rate: 1 },
+      { category: 'DAIRY', total: 1, consumed: 1, rate: 1 },
+      { category: 'MEAT', total: 1, consumed: 0, rate: 0 },
+    ],
+  },
+  90: {
+    periodDays: 90,
+    totalExpiringBatches: 20,
+    consumedExpiringBatches: 15,
+    utilizationRate: 0.75,
+    byCategory: [
+      { category: 'VEGETABLE', total: 10, consumed: 8, rate: 0.8 },
+      { category: 'DAIRY', total: 6, consumed: 5, rate: 0.83 },
+      { category: 'MEAT', total: 4, consumed: 2, rate: 0.5 },
+    ],
+  },
+}
+
+/** @param {number|string} [periodDays] */
+export function statsForPeriod(periodDays) {
+  const days = Number(periodDays)
+  const variant = STATS_BY_PERIOD[days]
+  return {
+    ...stats,
+    ingredientUtilization: variant || stats.ingredientUtilization,
+  }
 }
 
 export const health = { status: 'ok', time: isoOffset(0) }
