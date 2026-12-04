@@ -452,6 +452,98 @@ export const t = {
     empty: 'No confirmed menu yet.',
     rateThisMeal: 'Rate this meal',
     expectedDiners: '{count} diners',
+
+    /* ---- UI08 /menu/detail/:menuId (module F, contract 02 sectionF) ---- */
+
+    // Screens 14 / 121 - heading + hero. The hero kicker is uppercased by CSS, so
+    // the copy stays in sentence case and never repeats a SHOUTING literal.
+    eyebrow: 'This week',
+    // The prototype's hero line is "TUE, DEC 1 - DINNER FOR 3"; `.subtitle` is
+    // upper-cased by CSS, so `{meal}` stays in sentence case here.
+    heroKicker: '{date} - {meal} for {count}',
+    dinersOne: '1 diner',
+    dinersMany: '{count} diners',
+    dinersLabel: 'diners',
+    cancelAction: 'Cancel meal',
+    keepMeal: 'Keep meal',
+    openFeedback: 'Rate this meal',
+
+    // Screen 14/121 - "Who's cooking?" card (F10). "No cook yet" is the
+    // prototype's own phrase and the only state the unclaimed card may show.
+    whosCooking: 'Who is cooking?',
+    noCookYet: 'No cook yet',
+    noCookHint: 'Claim this dinner to let others know.',
+    illCook: "I'll cook",
+    claiming: 'Claiming...',
+    cookingByYou: 'You are cooking',
+    cookingBy: '{name} is cooking',
+    claimedToast: 'You are on cooking duty.',
+    unknownCook: 'Another member',
+    claimFailed: 'Could not claim this dinner.',
+
+    // Screen 14 - "Before dinner" list. The count is the number of PENDING rows
+    // in the shopping list, which the server owns.
+    beforeDinner: 'Before dinner',
+    pickUpIngredients: 'Pick up {count} ingredients',
+    pickUpIngredientsOne: 'Pick up 1 ingredient',
+    pickUpDone: 'Nothing left to buy for this dinner',
+    pickUpHint: 'Open the shopping list',
+    checkWhatYouUsed: 'Check what you used',
+    checkWhatYouUsedHint: 'Log actual amounts after cooking',
+
+    // Screen 50 / 123 - "Log what you used". The form is pre-filled from the
+    // recipe by the server; the user may edit, and the response's
+    // `consumptions` is what the deduction actually used.
+    logDinner: 'Log dinner',
+    logUsedTitle: 'Log what you used',
+    logSubtitle: '{date} - {meal} for {count}',
+    actualQuantities: 'Actual quantities',
+    fromYourFridge: 'From your fridge',
+    editQuantityOf: 'Quantity of {name}',
+    markDinnerCooked: 'Mark dinner cooked',
+    logInfo: 'Check the amounts before updating your inventory.',
+    logConfirmTitle: 'Mark dinner as cooked?',
+    logConfirmBody: 'This saves the quantities used and updates inventory.',
+    reviewFirst: 'Review first',
+    markCooked: 'Mark cooked',
+    loggingMeal: 'Saving...',
+    loggedToast: 'Dinner logged. Stock updated.',
+    noIngredientsToLog: 'No ingredient amounts to confirm for this dish.',
+    dishCount: '{count} dishes',
+    dishCountOne: '1 dish',
+    noMeals: 'No dishes listed for this menu.',
+
+    // Cancel. The two consequences must be stated: nothing is deducted, and the
+    // meal cannot be rated (04 section12).
+    cancelTitle: 'Cancel this meal?',
+    cancelBody: "Nothing will be deducted from stock, and a cancelled meal can't be rated.",
+    cancelling: 'Cancelling...',
+    cancelToast: 'Meal cancelled. No stock was deducted.',
+
+    // `menuStatus` is derived server-side (04 section17). These are the badge
+    // labels; the view never recomputes the status from `meals[]`.
+    menuStatusPending: 'To cook',
+    menuStatusInProgress: 'In progress',
+    menuStatusCompleted: 'Completed',
+    menuStatusCancelled: 'Cancelled',
+    menuStatusPartial: 'Partly done',
+    finishedNote: 'This menu is finished. Nothing left to execute.',
+
+    // States. `empty` above is the contract 05 section6 sentence.
+    pageTitle: 'Dinner plan',
+    dishesHeading: 'Dishes',
+    usedHeading: 'What you used',
+    deductedHeading: 'Taken from stock',
+    deductedLine: '{quantity} {unit}',
+    cancelledNote: "Nothing was deducted from stock, and this meal can't be rated.",
+    loadingTitle: 'Loading this menu...',
+    failedTitle: "Couldn't load this menu",
+    loadFailedHint: 'Check your connection and try again.',
+    notFound: "That menu isn't available in this household.",
+    requiredHint: 'These quantities come from the recipes.',
+    backToHome: 'Back to home',
+    completeHint: 'This deducts these amounts from your fridge.',
+    doneHeading: 'Done',
   },
 
   shopping: {
@@ -475,6 +567,112 @@ export const t = {
     statusCancelled: 'Cancelled',
     groupedBy: 'By category',
     totalItems: '{count} items',
+
+    /* ---- UI09 /shopping (module F, contract 02 sectionF v1.10.0) ---- */
+
+    // Screen 44 - heading + summary card. `shoppingSubtitle` is the prototype's
+    // own sentence: the amounts are already net of stock, which is the whole
+    // point of the server-computed `purchaseQuantity`.
+    shoppingTitle: 'Shopping list',
+    shoppingSubtitle: 'Amounts account for what is in your fridge.',
+    itemsToBuy: '{count} items to buy',
+    itemsToBuyOne: '1 item to buy',
+    itemsToBuyNone: 'Nothing left to buy',
+    itemsChecked: '{count} items checked',
+    itemsCheckedOne: '1 item checked',
+    toBuyHeading: 'To buy',
+    atHomeHeading: 'Already at home',
+    boughtHeading: 'Bought',
+    allCovered: 'Everything on this list is covered by stock.',
+
+    // Row-level affordances.
+    coveredByStock: 'Covered by your stock',
+    markBought: 'Mark {name} as bought',
+    markNotBought: 'Move {name} back to the list',
+    openItem: 'Open {name}',
+    manualBadge: 'Added by you',
+    unitConfirmBadge: 'Check unit',
+
+    // Screen 47 - confirm purchases dialog (F06). `expiryOptionalHint` must state
+    // the server default (ruling F-c: today + 7) so a blank field is not a
+    // surprise "expires someday" batch.
+    confirmPurchases: 'Confirm purchases',
+    confirmTitle: 'Add to your fridge?',
+    confirmSubtitle: 'Check the amounts you bought.',
+    addToInventory: 'Add to inventory',
+    addingToInventory: 'Adding...',
+    expiryLabel: 'Use-by date',
+    expiryOptionalHint: 'Leave this blank and it will expire in 7 days (by {date}).',
+    expiryInvalid: 'Enter a valid date.',
+    expiryInPast: 'Use-by date cannot be in the past.',
+    purchasedToast: 'Groceries added to your fridge.',
+    purchasedToastWithExpiry: 'Added to your fridge. Use by {date}.',
+    purchaseFailed: 'Could not add this item to your fridge.',
+    nothingToConfirm: 'Nothing is checked yet. Tick the items you bought.',
+
+    // Screen 46 - add item drawer.
+    addTitle: 'Add a shopping item',
+    addSubtitle: "Add something outside tonight's menu.",
+    itemPlaceholder: 'e.g. Oat milk',
+    addToList: 'Add to shopping list',
+    addedToast: 'Item added to the list.',
+    addFailed: 'Could not add this item.',
+    addIngredientRequired: 'Choose an ingredient.',
+    addQuantityRequired: 'Enter a valid quantity greater than 0.',
+    chooseIngredient: 'Choose an ingredient',
+    noIngredients: 'No ingredients available.',
+    noteLabel: 'Note',
+    notePlaceholder: 'e.g. plain, unsweetened',
+
+    // Screen 48 - "menu changed" reconciliation dialog (F07 / ruling F-d).
+    menuChanged: 'Update shopping list?',
+    menuChangedBody: 'Refresh the list against your current menu and stock.',
+    menuChangedHint: 'Only unbought rows change. Bought and hand-added rows stay as they are.',
+    refreshList: 'Refresh list',
+    refreshing: 'Refreshing...',
+    review: 'Review',
+    changedUpdated: '{count} updated',
+    changedAdded: '{count} added',
+    changedCancelled: '{count} removed',
+    changedUntouched: '{count} unchanged',
+    changedNone: 'Nothing changed. Your list is up to date.',
+    refreshedToast: 'Shopping list refreshed.',
+
+    // Screen 45 - single item detail (three columns + allocations).
+    detailNeeds: 'Recipe needs',
+    detailInFridge: 'In the fridge',
+    detailStillToBuy: 'Still to buy',
+    stockUsedInPlan: 'Stock used in this plan',
+    reserved: 'Reserved',
+    reservedQuantity: '{quantity} {unit} reserved',
+    allocationUseBy: 'Use by {date}',
+    allocationExpired: 'Past its date',
+    noAllocations: 'Nothing from your stock is used for this item.',
+    buyQuantity: 'Buy quantity',
+    saveItem: 'Save shopping item',
+    savedToast: 'Shopping item saved.',
+    saveFailed: 'Could not save this item.',
+
+    // Empty / loading / error states. `empty` above is the contract 05 section6
+    // sentence and is used verbatim - do not reword it.
+    emptyHint: 'Generate a list once a menu is confirmed.',
+    loadingTitle: 'Loading your shopping list...',
+    failedTitle: "Couldn't load your shopping list",
+    generateFailed: 'Could not generate the shopping list.',
+    generatedToast: 'Shopping list ready.',
+    cancelItem: 'Remove item',
+    confirmCancelItem: 'Remove this item from the list?',
+
+    /* ---- Landed from the view while wiring UI09 ---- */
+
+    // The add-item form's unit field label ("Unit"), and the stock-intake note
+    // shown in Screen 47's confirmation dialog.
+    unitLabel: 'Unit',
+    purchaseHint: 'These amounts are added to your fridge as new batches.',
+    // Shown when there is no confirmed menu yet, so "Generate list" would have
+    // nothing to work from.
+    planFirst: 'Plan a dinner first',
+    refreshUnavailable: 'Refresh needs a confirmed menu first.',
   },
 
   feedback: {
@@ -660,6 +858,18 @@ export const enumLabels = {
     PENDING: t.menu.statusPending,
     COMPLETED: t.menu.statusCompleted,
     CANCELLED: t.menu.statusCancelled,
+  },
+  /**
+   * `menuStatus` is a DERIVED server field (contract 04 section17, added v1.10.0).
+   * The labels live in `t.menu.*` next to the other execution copy; the view maps
+   * the enum value through this table and never re-derives the status itself.
+   */
+  menuStatus: {
+    PENDING: t.menu.menuStatusPending,
+    IN_PROGRESS: t.menu.menuStatusInProgress,
+    COMPLETED: t.menu.menuStatusCompleted,
+    CANCELLED: t.menu.menuStatusCancelled,
+    PARTIAL: t.menu.menuStatusPartial,
   },
   scene: {
     NORMAL: t.recommend.sceneNormal,
