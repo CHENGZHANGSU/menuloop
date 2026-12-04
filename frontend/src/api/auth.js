@@ -64,6 +64,26 @@ export function logout() {
 }
 
 /**
+ * v1.13.0 — send a password-reset verification code to an email address.
+ * Always resolves (even for an unregistered email) to prevent account enumeration.
+ * A 42901 (resend too soon) still rejects with ApiError.
+ * @param {{ email: string }} body
+ * @returns {Promise<null>}
+ */
+export function sendResetCode(body) {
+  return request.post('/auth/password/send-code', body)
+}
+
+/**
+ * v1.13.0 — complete the password reset with the emailed code.
+ * @param {{ email: string, code: string, newPassword: string }} body
+ * @returns {Promise<null>}
+ */
+export function resetPassword(body) {
+  return request.post('/auth/password/reset', body)
+}
+
+/**
  * Demo credentials (requirement A07).
  *
  * Kept here rather than in the view so the login page and any future automated
@@ -93,4 +113,8 @@ export function demoCredentials() {
   return request.get('/demo/credentials')
 }
 
-export default { register, login, me, logout, demoCredentials, DEMO_ACCOUNT }
+export default {
+  register, login, me, logout,
+  sendResetCode, resetPassword,
+  demoCredentials, DEMO_ACCOUNT,
+}

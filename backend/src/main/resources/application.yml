@@ -60,6 +60,25 @@ spring:
     console:
       enabled: false
 
+  # ---------- SMTP 邮件（忘记密码 v1.13.0；凭据全部走环境变量） ----------
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    protocol: smtp
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:true}
+          starttls:
+            enable: ${SMTP_STARTTLS:true}
+          ssl:
+            enable: ${SMTP_SSL:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
   # JSON 序列化：日期统一 ISO-8601，不输出时间戳数字
   #
   # 注意：这里刻意【不】设置 default-property-inclusion: non_null。
@@ -78,6 +97,13 @@ menuloop:
     enabled: ${AI_ENABLED:false}    # AI 能力总开关（P1，默认关闭，保证演示稳定）
   inventory:
     near-expiry-days: 3             # 临期判定提前天数（规则「临期判断」）
+  # 忘记密码（v1.13.0）：SMTP 真发验证码。凭据全部走环境变量，不写入本文件。
+  # SMTP_HOST/PORT/USERNAME/PASSWORD 配齐后设 MAIL_ENABLED=true 即真发；
+  # 未配齐（默认）时验证码只打印到后端日志，便于开发/测试。
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    # 发件人地址；留空则回退到 SMTP_USERNAME（Gmail 要求发件人与认证用户一致）
+    from: ${MAIL_FROM:}
 
 logging:
   level:

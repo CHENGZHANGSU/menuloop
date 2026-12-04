@@ -18,6 +18,8 @@ public enum ErrorCode {
     INVALID_UNIT(40005, 400, "Invalid unit"),
     EXPIRY_IN_PAST(40006, 400, "Expiry date must be in the future"),
     INVALID_DEADLINE(40007, 400, "Invalid deadline"),
+    RESET_PASSWORD_SAME_AS_OLD(40008, 400, "New password must be different from the current password"),
+    INVALID_RESET_CODE(40009, 400, "Verification code is invalid or expired"),
 
     // ---------- 401 认证 ----------
     AUTHENTICATION_REQUIRED(40101, 401, "Authentication required"),
@@ -47,6 +49,7 @@ public enum ErrorCode {
     MEAL_ALREADY_COMPLETED(40931, 409, "Meal already completed"),
     BATCH_UNAVAILABLE(40932, 409, "Batch is expired or discarded"),
     UNIT_CONFIRM_REQUIRED(40933, 409, "Unit conversion not supported, please confirm"),
+    RESET_CODE_RESEND_TOO_SOON(42901, 429, "Please wait before requesting another code"),
 
     // ---------- 422 AI 可降级 ----------
     AI_UNAVAILABLE(42201, 422, "AI service unavailable, fallback applied"),

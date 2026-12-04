@@ -38,6 +38,9 @@ public class WebConfig implements WebMvcConfigurer {
     private static final List<String> WHITELIST = List.of(
             "/api/auth/register",
             "/api/auth/login",
+            // 忘记密码（v1.13.0）：未登录场景，三个端点必须放行。
+            "/api/auth/password/send-code",
+            "/api/auth/password/reset",
             "/api/health",
             "/api/version",
             "/api/demo/credentials",

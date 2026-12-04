@@ -20,6 +20,8 @@ export const ErrorCode = Object.freeze({
   INVALID_UNIT: 40005,
   EXPIRY_IN_PAST: 40006,
   INVALID_DEADLINE: 40007,
+  RESET_PASSWORD_SAME_AS_OLD: 40008,
+  INVALID_RESET_CODE: 40009,
 
   // 401 — clear token, go to /login
   AUTHENTICATION_REQUIRED: 40101,
@@ -50,6 +52,9 @@ export const ErrorCode = Object.freeze({
   BATCH_UNAVAILABLE: 40932,
   UNIT_CONFIRM_REQUIRED: 40933,
 
+  // 429 — rate limit; resend cooldown
+  RESET_CODE_RESEND_TOO_SOON: 42901,
+
   // 422 — AI failed; degrade to manual/rule path (iron rule 7)
   AI_UNAVAILABLE: 42201,
   AI_VALIDATION_FAILED: 42202,
@@ -78,6 +83,9 @@ export const ERROR_FALLBACK_MESSAGES = Object.freeze({
   [ErrorCode.INVALID_UNIT]: 'Invalid unit',
   [ErrorCode.EXPIRY_IN_PAST]: 'Expiry date must be in the future',
   [ErrorCode.INVALID_DEADLINE]: 'Invalid deadline',
+  [ErrorCode.RESET_PASSWORD_SAME_AS_OLD]: 'New password must be different from the current password',
+  [ErrorCode.INVALID_RESET_CODE]: 'Verification code is invalid or expired',
+  [ErrorCode.RESET_CODE_RESEND_TOO_SOON]: 'Please wait before requesting another code',
   [ErrorCode.AUTHENTICATION_REQUIRED]: 'Authentication required',
   [ErrorCode.INVALID_CREDENTIALS]: 'Invalid credentials',
   [ErrorCode.SESSION_EXPIRED]: 'Session expired',

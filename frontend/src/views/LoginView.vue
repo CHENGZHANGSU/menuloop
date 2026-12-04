@@ -61,13 +61,13 @@
       </div>
 
       <!-- ============ heading (Screen 1 / Screen 2) ============ -->
-      <div class="heading">
+      <div v-if="!isForgot" class="heading">
         <h1>{{ isRegister ? copy.registerHeading : copy.signInHeading }}</h1>
         <p>{{ isRegister ? copy.registerSubheading : copy.signInSubheading }}</p>
       </div>
 
       <!-- ============ form ============ -->
-      <form class="stack auth-form" novalidate @submit.prevent="submit">
+      <form v-if="!isForgot" class="stack auth-form" novalidate @submit.prevent="submit">
         <!-- Display name — Screen 2 only. Maps to the API's `nickname`. -->
         <div v-if="isRegister" class="field">
           <label class="fieldlabel" for="auth-display-name">{{ copy.displayName }}</label>
@@ -212,9 +212,8 @@
           </p>
         </div>
 
-        <!-- Forgot password? — Screen 1. No endpoint exists (contract 03), so it
-             renders as a real control that explains itself instead of a dead link. -->
-        <button v-if="!isRegister" type="button" class="text-link right" @click="showForgotNotice">
+        <!-- Forgot password? — v1.13.0: opens the in-view reset flow. -->
+        <button v-if="!isRegister" type="button" class="text-link right" @click="startForgot">
           {{ copy.forgotPassword }}
         </button>
 
@@ -242,8 +241,149 @@
         </div>
       </form>
 
+      <!-- ============ forgot-password flow (v1.13.0) ============ -->
+      <!-- Two steps in one view: step 1 asks for the email and sends a code;
+           step 2 collects the code + new password. Success returns to sign-in. -->
+      <template v-if="isForgot">
+        <div class="heading">
+          <h1>{{ copy.forgotHeading }}</h1>
+          <p>{{ copy.forgotSubheading }}</p>
+        </div>
+
+        <form class="stack auth-form" novalidate @submit.prevent="forgotSubmit">
+          <!-- Step 1: email -->
+          <div v-if="forgotStep === 1" class="field">
+            <label class="fieldlabel" for="forgot-email">{{ copy.email }}</label>
+            <div class="input" :class="{ invalid: fieldError.email }">
+              <input
+                id="forgot-email"
+                ref="forgotEmailInput"
+                v-model="forgot.email"
+                type="email"
+                name="email"
+                autocomplete="email"
+                inputmode="email"
+                autocapitalize="none"
+                spellcheck="false"
+                maxlength="128"
+                :placeholder="copy.emailPlaceholder"
+                :aria-invalid="Boolean(fieldError.email)"
+                @input="clearFieldError('email')"
+              />
+              <svg class="ph ph-envelope-simple" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M2.5 6.5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z" />
+                <path d="M2.5 7.5 12 13.5l9.5-6" />
+              </svg>
+            </div>
+            <p v-if="fieldError.email" id="forgot-email-error" class="fieldnote">
+              {{ fieldError.email }}
+            </p>
+          </div>
+
+          <!-- Step 2: code + new password + confirm -->
+          <template v-else>
+            <div class="field">
+              <label class="fieldlabel" for="forgot-code">{{ copy.verificationCode }}</label>
+              <div class="input" :class="{ invalid: fieldError.code }">
+                <input
+                  id="forgot-code"
+                  ref="forgotCodeInput"
+                  v-model="forgot.code"
+                  type="text"
+                  name="code"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="6"
+                  :placeholder="copy.verificationCodePlaceholder"
+                  :aria-invalid="Boolean(fieldError.code)"
+                  @input="clearFieldError('code')"
+                />
+              </div>
+              <p v-if="fieldError.code" id="forgot-code-error" class="fieldnote">
+                {{ fieldError.code }}
+              </p>
+            </div>
+
+            <div class="field">
+              <label class="fieldlabel" for="forgot-new-password">{{ copy.newPassword }}</label>
+              <div class="input" :class="{ invalid: fieldError.newPassword }">
+                <input
+                  id="forgot-new-password"
+                  ref="forgotPasswordInput"
+                  v-model="forgot.newPassword"
+                  :type="showPassword ? 'text' : 'password'"
+                  name="newPassword"
+                  autocomplete="new-password"
+                  :placeholder="copy.passwordHint"
+                  :aria-invalid="Boolean(fieldError.newPassword)"
+                  @input="clearFieldError('newPassword')"
+                />
+                <button
+                  type="button"
+                  class="input-eye"
+                  :aria-label="showPassword ? copy.hidePassword : copy.showPassword"
+                  :aria-pressed="showPassword"
+                  @click="showPassword = !showPassword"
+                >
+                  <svg v-if="showPassword" class="ph ph-eye-slash" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="2.75" />
+                    <path d="M3.5 3.5l17 17" />
+                  </svg>
+                  <svg v-else class="ph ph-eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="2.75" />
+                  </svg>
+                </button>
+              </div>
+              <p v-if="fieldError.newPassword" id="forgot-new-password-error" class="fieldnote">
+                {{ fieldError.newPassword }}
+              </p>
+            </div>
+
+            <div class="field">
+              <label class="fieldlabel" for="forgot-confirm">{{ copy.confirmPassword }}</label>
+              <div class="input" :class="{ invalid: fieldError.confirmPassword }">
+                <input
+                  id="forgot-confirm"
+                  v-model="forgot.confirmPassword"
+                  :type="showConfirmPassword ? 'text' : 'password'"
+                  name="confirmPassword"
+                  autocomplete="new-password"
+                  :placeholder="copy.confirmPasswordPlaceholder"
+                  :aria-invalid="Boolean(fieldError.confirmPassword)"
+                  @input="clearFieldError('confirmPassword')"
+                />
+              </div>
+              <p v-if="fieldError.confirmPassword" id="forgot-confirm-error" class="fieldnote">
+                {{ fieldError.confirmPassword }}
+              </p>
+            </div>
+          </template>
+
+          <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+          <button v-if="forgotStep === 1" type="submit" class="action" :disabled="submitting">
+            {{ submitting ? copy.sendingCode : copy.sendCode }}
+          </button>
+          <button v-else type="submit" class="action" :disabled="submitting">
+            {{ submitting ? copy.resetting : copy.resetAction }}
+          </button>
+        </form>
+
+        <p v-if="codeSent" class="info" role="status">{{ copy.codeSent }}</p>
+
+        <div class="personal">
+          <button v-if="forgotStep === 2" type="button" class="text-link" @click="resendCode">
+            {{ copy.resendCode }}
+          </button>
+          <button type="button" class="text-link" @click="backToLogin">
+            {{ copy.backToSignIn }}
+          </button>
+        </div>
+      </template>
+
       <!-- ============ demo entry (ruling #2) ============ -->
-      <div v-if="!isRegister" class="demo-block">
+      <div v-if="!isRegister && !isForgot" class="demo-block">
         <button type="button" class="action outline" :disabled="submitting" @click="useDemo">
           {{ copy.tryDemo }}
         </button>
@@ -251,11 +391,7 @@
       </div>
 
       <!-- ============ bottom switch line — prototype `.personal` ============ -->
-      <!-- Screen 1's line is "New to MenuLoop? Create an account" verbatim.
-           Screen 2 has no such line (it is a pushed screen with a back circle);
-           because both modes share one route, the reverse affordance is the
-           same pattern so the two modes stay symmetric. -->
-      <div class="personal">
+      <div v-if="!isForgot" class="personal">
         {{ isRegister ? copy.haveAccount : copy.newToMenuLoop }}
         <button type="button" class="text-link" @click="toggleMode">
           {{ isRegister ? copy.switchToLogin : copy.createAccount }}
@@ -285,6 +421,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '../i18n/en.js'
 import { useAuthStore } from '../stores/auth.js'
+import { sendResetCode, resetPassword } from '../api/auth.js'
 import { ErrorCode } from '../constants/errorCodes.js'
 import '../assets/styles/auth.css'
 
@@ -300,9 +437,10 @@ const router = useRouter()
 
 /* ---------------- mode ---------------- */
 
-/** @type {import('vue').Ref<'login'|'register'>} */
+/** @type {import('vue').Ref<'login'|'register'|'forgot'>} */
 const mode = ref('login')
 const isRegister = computed(() => mode.value === 'register')
+const isForgot = computed(() => mode.value === 'forgot')
 
 /* ---------------- form state ---------------- */
 
@@ -313,11 +451,23 @@ const form = reactive({
   confirmPassword: '',
 })
 
+/** v1.13.0 — forgot-password flow state. */
+const forgot = reactive({
+  email: '',
+  code: '',
+  newPassword: '',
+  confirmPassword: '',
+})
+const forgotStep = ref(1) // 1 = ask email, 2 = code + new password
+const codeSent = ref(false)
+
 const fieldError = reactive({
   displayName: '',
   email: '',
   password: '',
   confirmPassword: '',
+  code: '',
+  newPassword: '',
 })
 
 const formError = ref('')
@@ -328,6 +478,9 @@ const submitting = ref(false)
 const emailInput = ref(null)
 const passwordInput = ref(null)
 const displayNameInput = ref(null)
+const forgotEmailInput = ref(null)
+const forgotCodeInput = ref(null)
+const forgotPasswordInput = ref(null)
 
 const submitLabel = computed(() => {
   if (submitting.value) return isRegister.value ? copy.registering : copy.signingIn
@@ -378,7 +531,7 @@ function isValidEmail(value) {
  * Clear one field's error (called on input so the message disappears as soon
  * as the user starts fixing it — leaving a stale red note is worse than useless).
  *
- * @param {'displayName'|'email'|'password'|'confirmPassword'} key
+ * @param {'displayName'|'email'|'password'|'confirmPassword'|'code'|'newPassword'} key
  */
 function clearFieldError(key) {
   fieldError[key] = ''
@@ -566,11 +719,131 @@ async function useDemo() {
   }
 }
 
-/* ---------------- misc actions ---------------- */
+/* ---------------- forgot password (v1.13.0) ---------------- */
 
-/** Ruling #3: the link stays, but there is no endpoint — say so. */
-function showForgotNotice() {
-  showToast(copy.forgotUnavailable)
+/** Open the in-view reset flow, seeded with the email already on the form. */
+function startForgot() {
+  mode.value = 'forgot'
+  forgotStep.value = 1
+  codeSent.value = false
+  forgot.email = form.email.trim()
+  forgot.code = ''
+  forgot.newPassword = ''
+  forgot.confirmPassword = ''
+  formError.value = ''
+  fieldError.email = ''
+  fieldError.code = ''
+  fieldError.newPassword = ''
+  fieldError.confirmPassword = ''
+  nextTick(() => forgotEmailInput.value?.focus())
+}
+
+/** Return to the sign-in form. */
+function backToLogin() {
+  mode.value = 'login'
+  form.email = forgot.email
+  formError.value = ''
+  nextTick(() => emailInput.value?.focus())
+}
+
+/** Resend from step 2: go back to step 1 so the email can be re-verified. */
+function resendCode() {
+  forgotStep.value = 1
+  codeSent.value = false
+  forgot.code = ''
+  formError.value = ''
+  nextTick(() => forgotEmailInput.value?.focus())
+}
+
+/** Validate + submit whichever step of the reset flow is visible. */
+async function forgotSubmit() {
+  if (submitting.value) return
+  formError.value = ''
+  fieldError.email = ''
+  fieldError.code = ''
+  fieldError.newPassword = ''
+  fieldError.confirmPassword = ''
+
+  if (!isValidEmail(forgot.email)) {
+    fieldError.email = copy.errEmailInvalid
+    return
+  }
+
+  if (forgotStep.value === 1) {
+    submitting.value = true
+    try {
+      await sendResetCode({ email: forgot.email.trim() })
+      // Unified success: no enumeration. Advance to the code entry step.
+      codeSent.value = true
+      forgotStep.value = 2
+      nextTick(() => forgotCodeInput.value?.focus())
+    } catch (error) {
+      // 42901 (resend too soon) is surfaced as a toast via handleForgotError.
+      handleForgotError(error)
+    } finally {
+      submitting.value = false
+    }
+    return
+  }
+
+  // Step 2: validate code + passwords.
+  if (!/^\d{6}$/.test(forgot.code.trim())) {
+    fieldError.code = copy.errCodeRequired
+  }
+  if (!forgot.newPassword) {
+    fieldError.newPassword = copy.errNewPasswordRequired
+  } else if (forgot.newPassword.length < 8) {
+    fieldError.newPassword = copy.errNewPasswordMin8
+  }
+  if (!forgot.confirmPassword) {
+    fieldError.confirmPassword = copy.errConfirmRequired
+  } else if (forgot.confirmPassword !== forgot.newPassword) {
+    fieldError.confirmPassword = copy.errConfirmMismatch
+  }
+  if (fieldError.code || fieldError.newPassword || fieldError.confirmPassword) return
+
+  submitting.value = true
+  try {
+    await resetPassword({
+      email: forgot.email.trim(),
+      code: forgot.code.trim(),
+      newPassword: forgot.newPassword,
+    })
+    // Requirement: success navigates back to the login page.
+    showToast(copy.resetSuccess)
+    backToLogin()
+  } catch (error) {
+    handleForgotError(error)
+  } finally {
+    submitting.value = false
+  }
+}
+
+/** Error mapping for the reset flow (400xx → inline field, else toast). */
+function handleForgotError(error) {
+  const code = Number(error?.code)
+  const message = String(error?.message || '')
+  if (code === ErrorCode.RESET_CODE_RESEND_TOO_SOON) {
+    showToast(message)
+    return
+  }
+  if (code === ErrorCode.INVALID_RESET_CODE) {
+    fieldError.code = message || copy.errCodeRequired
+    return
+  }
+  if (code === ErrorCode.RESET_PASSWORD_SAME_AS_OLD) {
+    fieldError.newPassword = message
+    return
+  }
+  if (code === ErrorCode.WEAK_PASSWORD) {
+    fieldError.newPassword = message || copy.errNewPasswordMin8
+    return
+  }
+  if (error?.isNetwork) {
+    showToast(t.error.network)
+    return
+  }
+  showToast(message || t.error.generic)
 }
 
 /** Flip between the two modes, keeping what the user already typed. */

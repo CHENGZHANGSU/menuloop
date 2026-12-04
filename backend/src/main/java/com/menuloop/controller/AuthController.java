@@ -6,6 +6,7 @@ import com.menuloop.dto.request.LoginRequest;
 import com.menuloop.dto.request.RegisterRequest;
 import com.menuloop.security.CurrentUserContext;
 import com.menuloop.service.AuthService;
+import com.menuloop.service.PasswordResetService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,9 +26,11 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
     }
 
     /** 签发 token 的响应体（契约：{@code {token, user}}）。 */
@@ -68,6 +71,33 @@ public class AuthController {
      */
     @PostMapping("/logout")
     public ApiResponse<Void> logout() {
+        return ApiResponse.ok();
+    }
+
+    // ---------------- 忘记密码（v1.13.0） ----------------
+    // 三个端点全部在 WebConfig 白名单中（未登录场景）。
+    // 「统一返回成功」的防枚举语义见 PasswordResetService.sendCode。
+
+    /**
+     * 发送验证码（{@code POST /api/auth/password/send-code} → {@code data: null}）。
+     *
+     * <p>无论邮箱是否存在都返回 200（防枚举）。60 秒内重复请求 → {@code 42901}。
+     */
+    @PostMapping("/password/send-code")
+    public ApiResponse<Void> sendResetCode(@RequestBody PasswordResetService.SendCodeRequest request) {
+        passwordResetService.sendCode(request);
+        return ApiResponse.ok();
+    }
+
+    /**
+     * 验证码 + 新密码改密（{@code POST /api/auth/password/reset} → {@code data: null}）。
+     *
+     * <p>成功后前端跳回登录页。错误码：
+     * 码无效/过期 {@code 40009}；新密码与当前密码相同 {@code 40008}；过短 {@code 40003}。
+     */
+    @PostMapping("/password/reset")
+    public ApiResponse<Void> resetPassword(@RequestBody PasswordResetService.ResetRequest request) {
+        passwordResetService.reset(request);
         return ApiResponse.ok();
     }
 }

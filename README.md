@@ -204,6 +204,11 @@ Set-Location "C:\Users\15014\Desktop\menuloop"      # 不要在 backend/ 里跑
 | `DEMO_SEED` | `true` | 启动时初始化演示数据（A07） |
 | `AI_ENABLED` | `false` | AI 能力总开关（P1，默认关闭保证演示稳定） |
 | `MENULOOP_JWT_SECRET` | 空 | JWT 签名密钥（≥32 字节）。**未配置时每次启动生成随机密钥，重启后旧 token 失效** |
+| `MAIL_ENABLED` | `false` | 忘记密码验证码邮件；`true` 才真发（已用 Gmail 587+STARTTLS 实测通过） |
+| `SMTP_HOST` / `SMTP_PORT` | `localhost:587` | SMTP 服务器；Gmail=`smtp.gmail.com:587` |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | 空 | 发件邮箱与授权码（Gmail 用 16 位应用专用密码，**去掉空格**） |
+| `SMTP_AUTH` / `SMTP_STARTTLS` / `SMTP_SSL` | `true`/`true`/`false` | 认证与加密开关 |
+| `MAIL_FROM` | 空 | 发件人；留空回退到 `SMTP_USERNAME` |
 
 默认 / `neondb`：必须设 `DB_PASSWORD`，连接串/用户有默认值可用 `DATABASE_URL` / `DB_USER` 覆盖。
 生产：`java -jar app.jar --spring.profiles.active=prod`，并配置 `DATABASE_URL` / `DB_USER` / `DB_PASSWORD`（无默认值，缺失即启动失败）。
