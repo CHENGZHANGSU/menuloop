@@ -93,7 +93,9 @@ public class ShoppingItem extends BaseEntity {
     /** 库存分配明细：记录「批次 → 抵扣量」，保证同一批次不重复抵扣。 */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "shopping_item_allocation", joinColumns = @JoinColumn(name = "item_id"))
-    @jakarta.persistence.OrderBy("batchId ASC")    private List<Allocation> allocations = new ArrayList<>();
+    @jakarta.persistence.OrderBy("batchId ASC")
+    private List<Allocation> allocations = new ArrayList<>();
+
     protected ShoppingItem() {
     }
 

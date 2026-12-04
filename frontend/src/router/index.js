@@ -26,15 +26,17 @@ import FridgeView from '../views/FridgeView.vue'
 import RecommendView from '../views/RecommendView.vue'
 import VoteView from '../views/VoteView.vue'
 import ResultView from '../views/ResultView.vue'
+import MenuDetailView from '../views/MenuDetailView.vue'
+import ShoppingView from '../views/ShoppingView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 /**
  * Route table.
  *
- * UI01, UI02, UI03 and UI11 have real views. The remaining nine screens point at
- * HomeView as a deliberate stop-gap so the navigation surface is settled and
- * every route is reachable; wiring them to real views is a one-line change each
- * once the UI plan lands.
+ * UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09 and UI11 have real views.
+ * UI10, UI12 and UI13 still point at HomeView as a deliberate stop-gap so the
+ * navigation surface is settled and every route is reachable; wiring them to real
+ * views is a one-line change each once their modules land.
  */
 export const routes = [
   {
@@ -94,7 +96,7 @@ export const routes = [
   {
     path: '/menu/detail/:menuId',
     name: 'menuDetail',
-    component: HomeView, // TODO(UI08): views/MenuDetailView.vue
+    component: MenuDetailView, // UI08: confirmed menu, cook claim, log dinner (module F)
     meta: { layout: 'main', ui: 'UI08' },
   },
   {
@@ -106,7 +108,7 @@ export const routes = [
   {
     path: '/shopping',
     name: 'shopping',
-    component: HomeView, // TODO(UI09): views/ShoppingView.vue — one row per dimension
+    component: ShoppingView, // UI09: one row per dimension, purchase intake (module F)
     meta: { layout: 'main', ui: 'UI09' },
   },
   {
