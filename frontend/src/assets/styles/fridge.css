@@ -1,0 +1,788 @@
+/**
+ * UI04 - ingredient inventory / clearance board (contract 12 §5, route `/fridge`).
+ *
+ * WHY A SEPARATE STYLESHEET
+ * -------------------------
+ * `home.css` owns the app shell and UI03; its selectors are rooted at
+ * `.app-shell-root` / `.home-view`. This file follows the same precedent: every
+ * selector is rooted at `.fridge-view` (or `.fridge-overlay`, which is teleported
+ * outside the view root), so it cannot leak into another screen. Imported once
+ * from `FridgeView.vue` - no change to `main.js` is needed.
+ *
+ * HARD RULES HONOURED (contract 12 §6 / contract 05 §10)
+ *   - no component library, no icon font (AppIcon is inline SVG);
+ *   - no bare colour hex - every colour is a `tokens.css` variable;
+ *   - breakpoints stay at exactly 690px and 375px;
+ *   - radii from the fixed ladder (card 17 / button 12 / input 11 / badge 7);
+ *   - every interactive target is at least --tap-min (44px).
+ */
+
+/* ------------------------------------------------------------------ *
+ * 1. Heading + filter bar (prototype Screen 18 / Screen 24)
+ * ------------------------------------------------------------------ */
+
+.fridge-view {
+  width: 100%;
+}
+
+.fridge-view .heading {
+  margin: 16px 0 6px;
+}
+
+.fridge-view .heading h1 {
+  font-family: var(--font-display);
+  font-size: 43px;
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-display);
+}
+
+.fridge-view .subtitle {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  margin-top: var(--space-5);
+}
+
+.fridge-view .tabs {
+  display: flex;
+  gap: var(--space-6);
+  margin: var(--space-14) 0 var(--space-13);
+  overflow-x: auto;
+}
+
+/* A tab is a real button: keep the prototype's pill drawing and lift the touch
+   area to the 44px floor. */
+.fridge-view .tab {
+  min-height: var(--tap-min);
+  padding: var(--space-7) var(--space-11);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.fridge-view .tab.on {
+  background: var(--green);
+  color: var(--white);
+  border-color: var(--green);
+}
+
+.fridge-view .filter-row {
+  display: grid;
+  gap: var(--space-9);
+  margin-bottom: var(--space-13);
+}
+
+.fridge-view .filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-9);
+}
+
+.fridge-view .field {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.fridge-view .fieldlabel {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* Native controls keep the prototype's `.input` drawing; height is 46px so the
+   44px touch floor is met without a hit-area shim. */
+.fridge-view .input {
+  width: 100%;
+  height: 46px;
+  padding: 0 var(--space-13);
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius-input);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  min-width: 0;
+}
+
+.fridge-view .input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.fridge-view .input-empty {
+  color: var(--text-placeholder);
+}
+
+/* ------------------------------------------------------------------ *
+ * 2. Shared vocabulary (cards, rows, badges, icon boxes)
+ * ------------------------------------------------------------------ */
+
+.fridge-view .section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-10);
+  margin: var(--space-18) 0 var(--space-9);
+}
+
+.fridge-view .section-head h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-display);
+  letter-spacing: -0.75px;
+}
+
+.fridge-view .card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  padding: var(--space-14);
+}
+
+.fridge-view .card.tint {
+  background: var(--mint);
+  border-color: var(--line-tint);
+}
+
+.fridge-view .card.list {
+  padding: var(--space-2) var(--space-13);
+}
+
+.fridge-view .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+}
+
+.fridge-view .left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-9);
+  min-width: 0;
+}
+
+.fridge-view .lineitem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+  min-height: 57px;
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.fridge-view .lineitem:last-child {
+  border-bottom: 0;
+}
+
+.fridge-view h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.27;
+  overflow-wrap: anywhere;
+}
+
+.fridge-view .sub {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.fridge-view .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  flex: none;
+  white-space: nowrap;
+  padding: var(--space-5) var(--space-8);
+  border-radius: var(--radius-badge);
+  background: var(--mint);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.fridge-view .badge.warm {
+  background: var(--peach);
+  color: var(--rust);
+}
+
+.fridge-view .badge.soft {
+  background: var(--tan);
+  color: var(--gold);
+}
+
+.fridge-view .badge.ghost {
+  background: var(--surface-ghost);
+  color: var(--muted);
+}
+
+.fridge-view .badge .ph {
+  font-size: 13px;
+}
+
+.fridge-view .iconbox {
+  width: 39px;
+  height: 39px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-iconbox);
+  background: var(--mint);
+  color: var(--green);
+}
+
+.fridge-view .iconbox.warm {
+  background: var(--peach);
+  color: var(--rust);
+}
+
+.fridge-view .iconbox.soft {
+  background: var(--tan);
+  color: var(--gold);
+}
+
+.fridge-view .iconbox .ph {
+  font-size: 20px;
+}
+
+.fridge-view .kicker {
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.fridge-view .small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+/* ------------------------------------------------------------------ *
+ * 3. Buttons (the shell already styles `.action`; these are the extra
+ *    affordances UI04 needs: tiny row controls and icon-only buttons.)
+ * ------------------------------------------------------------------ */
+
+.fridge-view .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-14);
+}
+
+.fridge-view .actions > .action {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.fridge-view .row-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-6);
+}
+
+.fridge-view .mini {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border: 1px solid var(--line-outline);
+  border-radius: var(--radius-iconbox);
+  background: var(--white);
+  color: var(--green);
+}
+
+.fridge-view .mini.danger {
+  color: var(--rust);
+}
+
+.fridge-view .mini .ph {
+  font-size: 17px;
+}
+
+/* 38px is the prototype's visual size; grow the invisible hit area to the
+   contract's 44px floor without pushing the row apart. */
+.fridge-view .mini::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--tap-min) - 38px) / -2);
+}
+
+.fridge-view .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: 46px;
+  padding: 0 var(--space-14);
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--green);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.fridge-view .action.outline {
+  background: var(--white);
+  color: var(--green);
+  border-color: var(--line-outline);
+}
+
+.fridge-view .action.danger {
+  background: var(--rust);
+}
+
+.fridge-view .action.full {
+  width: 100%;
+}
+
+.fridge-view .action .ph {
+  font-size: 17px;
+}
+
+.fridge-view .action .spinner {
+  width: 14px;
+  height: 14px;
+}
+
+/* Disabled P1 entries keep their prototype footprint; the browser's disabled
+   opacity is supplied by the shell rule. */
+.fridge-view .ai-hint {
+  display: block;
+  margin-top: var(--space-5);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.fridge-view .expired-line h3,
+.fridge-view .expired-line .sub {
+  color: var(--rust);
+}
+
+/* Extra batch rows nested under an ingredient card. */
+.fridge-view .batches {
+  margin: var(--space-2) 0 var(--space-8);
+  padding-left: var(--space-13);
+  border-left: 1px solid var(--line);
+}
+
+.fridge-view .batchrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+  min-height: var(--tap-min);
+  padding: var(--space-6) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.fridge-view .batchrow:last-child {
+  border-bottom: 0;
+}
+
+.fridge-view .ingredient-card {
+  margin-bottom: var(--space-10);
+}
+
+/* ------------------------------------------------------------------ *
+ * 4. Clearance board (prototype Screen 19)
+ * ------------------------------------------------------------------ */
+
+.fridge-view .stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-8);
+  margin: var(--space-13) 0;
+}
+
+.fridge-view .stat {
+  padding: var(--space-13) var(--space-9);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-stat);
+  background: var(--white);
+  text-align: center;
+}
+
+.fridge-view .stat .metric {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: var(--font-weight-display);
+  line-height: 1.1;
+}
+
+.fridge-view .stat .small {
+  margin-top: var(--space-5);
+}
+
+.fridge-view .info {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-9);
+  padding: var(--space-11) var(--space-13);
+  border-radius: var(--radius-input);
+  background: var(--mint);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fridge-view .info .ph {
+  font-size: 16px;
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * 5. Three states: skeleton / empty / error (Screens 67 / 25 / 66)
+ * ------------------------------------------------------------------ */
+
+.fridge-view .skeleton-lead {
+  height: 160px;
+  border: 1px solid var(--line-tint);
+  border-radius: var(--radius-card);
+  background: var(--mint);
+  display: grid;
+  place-items: center;
+  gap: var(--space-8);
+  color: var(--green);
+  margin-bottom: var(--space-14);
+}
+
+.fridge-view .skeleton-stack {
+  display: grid;
+  gap: var(--space-10);
+}
+
+.fridge-view .skeleton-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  padding: var(--space-14);
+}
+
+.fridge-view .skeleton-bar {
+  height: 13px;
+  border-radius: var(--radius-badge);
+  background: var(--mint);
+}
+
+.fridge-view .skeleton-bar.short {
+  width: 64%;
+  height: 9px;
+  margin-top: var(--space-10);
+  background: var(--surface-neutral);
+}
+
+.fridge-view .empty-art {
+  height: 122px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-empty-art);
+  background: var(--mint);
+  color: var(--green);
+  isolation: isolate;
+  overflow: hidden;
+  margin: var(--space-13) 0 var(--space-20);
+}
+
+.fridge-view .empty-art::before,
+.fridge-view .empty-art::after {
+  content: '';
+  position: absolute;
+  width: 185px;
+  height: 185px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--ring-empty-art);
+  z-index: -1;
+}
+
+.fridge-view .empty-art::before {
+  transform: translate(-66px, 68px);
+}
+
+.fridge-view .empty-art::after {
+  transform: translate(72px, -80px);
+  border-color: var(--ring-empty-art-alt);
+}
+
+.fridge-view .empty-art .ph {
+  font-size: 53px;
+}
+
+.fridge-view .state-card {
+  text-align: center;
+  padding: var(--space-20);
+}
+
+.fridge-view .state-body {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+  padding: 0 var(--space-6);
+}
+
+.fridge-view .errorstate,
+.fridge-view .emptystate {
+  display: grid;
+  gap: var(--space-13);
+}
+
+.fridge-view .errorstate .empty-art,
+.fridge-view .emptystate .empty-art {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ *
+ * 6. Spinner + toast
+ * ------------------------------------------------------------------ */
+
+.fridge-view .spinner {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-full);
+  animation: fridge-spin 700ms linear infinite;
+}
+
+.fridge-view .spinner.large {
+  width: 26px;
+  height: 26px;
+  border-width: 2.5px;
+}
+
+@keyframes fridge-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fridge-view .fridge-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--z-toast);
+  max-width: calc(100vw - 40px);
+  padding: var(--space-13) var(--space-15);
+  border-radius: var(--radius-button);
+  background: var(--green);
+  color: var(--white);
+  font-weight: 800;
+  box-shadow: 0 6px 26px var(--shadow-toast);
+}
+
+.fridge-view .fridge-toast.error {
+  background: var(--rust);
+}
+
+/* ------------------------------------------------------------------ *
+ * 7. Sheet + dialog (prototype Screens 20 / 22 / 23). Rendered outside
+ *    the view root, so these selectors are rooted at `.fridge-overlay`.
+ * ------------------------------------------------------------------ */
+
+.fridge-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+}
+
+.fridge-overlay .sheetoverlay {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim-sheet);
+}
+
+.fridge-overlay .sheet {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 1;
+  width: 100%;
+  max-width: var(--workspace-max);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: var(--space-11) var(--shell-gutter) var(--space-24);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--paper);
+  box-shadow: 0 -12px 50px var(--shadow-sheet);
+}
+
+.fridge-overlay .grip {
+  width: 38px;
+  height: 4px;
+  margin: 0 auto var(--space-13);
+  border-radius: var(--radius-grip);
+  background: var(--line-grip);
+}
+
+.fridge-overlay .sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-10);
+  margin-bottom: var(--space-14);
+}
+
+.fridge-overlay .sheet-head h2,
+.fridge-overlay .dialog-heading h2 {
+  font-family: var(--font-display);
+  font-size: 33px;
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-display);
+  letter-spacing: -0.75px;
+}
+
+.fridge-overlay .sheet-head p,
+.fridge-overlay .dialog-heading p {
+  margin-top: var(--space-7);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fridge-overlay .form-stack {
+  display: grid;
+  gap: var(--space-13);
+}
+
+.fridge-overlay .form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-9);
+}
+
+.fridge-overlay .close {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--white);
+  color: var(--ink);
+}
+
+.fridge-overlay .close .ph {
+  font-size: 18px;
+}
+
+.fridge-overlay .field-error {
+  color: var(--rust);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fridge-overlay .dialog-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-24);
+}
+
+.fridge-overlay .dialog {
+  width: 100%;
+  max-width: 376px;
+  padding: var(--space-20);
+  border-radius: var(--radius-dialog);
+  background: var(--white);
+  box-shadow: 0 20px 70px var(--shadow-dialog);
+}
+
+.fridge-overlay .dialog-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-10);
+}
+
+.fridge-overlay .dialog-top .iconbox {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: var(--radius-dialog-iconbox);
+}
+
+.fridge-overlay .dialog-actions {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.fridge-overlay .dialog-actions > * {
+  flex: 1;
+}
+
+.fridge-overlay .dialog-actions > *:last-child {
+  flex: 1.6;
+}
+
+/* ------------------------------------------------------------------ *
+ * 8. Responsive - the two contract breakpoints, unchanged
+ * ------------------------------------------------------------------ */
+
+@media (max-width: 690px) {
+  .fridge-view .fridge-toast {
+    right: 13px;
+    bottom: 77px;
+    max-width: calc(100vw - 26px);
+  }
+
+  .fridge-overlay .sheet {
+    max-width: none;
+  }
+}
+
+@media (max-width: 375px) {
+  .fridge-view .heading h1 {
+    font-size: 39px;
+  }
+
+  .fridge-view .section-head h2 {
+    font-size: 22px;
+  }
+
+  .fridge-view .filter-grid,
+  .fridge-overlay .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fridge-view .actions {
+    gap: var(--space-6);
+  }
+
+  .fridge-overlay .sheet-head h2,
+  .fridge-overlay .dialog-heading h2 {
+    font-size: 29px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fridge-view *,
+  .fridge-view *::before,
+  .fridge-view *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
