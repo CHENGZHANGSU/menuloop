@@ -1,0 +1,1039 @@
+/**
+ * App shell + UI03 household home (contract 12 section3 / section4, requirements B01-B04).
+ *
+ * WHY A STYLESHEET AND NOT <style scoped>
+ * ---------------------------------------
+ * The shell's rules must reach three different components (`AppShell` owns
+ * `.app-shell`, `AppNavItem` owns `.navitem`, `HomeView` owns the dashboard
+ * blocks). A `<style scoped>` block cannot restyle a child component's
+ * internals, and an unscoped block inside a component leaks app-wide. This file
+ * follows the precedent FE-1 set with `auth.css`: one stylesheet per screen
+ * area, imported by the component that needs it, with EVERY selector prefixed
+ * by a root.
+ *
+ * Roots: `.app-shell-root` (shell, nav, and the shared component vocabulary
+ * every screen inside the shell re-uses), `.home-view` (dashboard-only blocks).
+ * Nothing here touches `body`, `html` or `:root` - `tokens.css` and `main.css`
+ * own those, and `auth.css` still owns the pre-session screens.
+ *
+ * HARD RULES HONOURED (contract 12 section6):
+ *   - no component library, no icon font;
+ *   - no bare colour hex - every colour is a `tokens.css` variable;
+ *   - breakpoints stay at exactly 690px and 375px;
+ *   - radii from the fixed ladder (card 17 / button 12 / iconbox 11 / badge 7 /
+ *     nav 10);
+ *   - every interactive target is at least `--tap-min` (44px, contract 05 section10).
+ */
+
+/* ------------------------------------------------------------------ *
+ * 1. Fonts
+ *
+ * Decoded from the prototype into `src/assets/fonts/`. `auth.css` declares the
+ * same pair for the login screen; a shared `fonts.css` still does not exist
+ * (FE-0 stopped before it), so the declarations live here too. Browsers treat a
+ * repeated identical @font-face as the same face, so this is not a double
+ * download - and without it, `/` renders in the Georgia/Arial fallbacks while
+ * `/login` renders in the real brand faces.
+ *
+ * Both files are VARIABLE fonts: the weight RANGES matter. Pinning 400 would
+ * collapse the axis and make the prototype's 560/650 headings render as
+ * synthetic bold.
+ * ------------------------------------------------------------------ */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('../fonts/fraunces-400.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  src: url('../fonts/manrope-400.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------ *
+ * 2. Reset + screen frame
+ * ------------------------------------------------------------------ */
+
+.app-shell-root {
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: -0.1px;
+}
+
+.app-shell-root *,
+.app-shell-root *::before,
+.app-shell-root *::after {
+  box-sizing: border-box;
+}
+
+.app-shell-root h1,
+.app-shell-root h2,
+.app-shell-root h3,
+.app-shell-root p {
+  margin: 0;
+}
+
+.app-shell-root button,
+.app-shell-root input {
+  font: inherit;
+  color: inherit;
+}
+
+.app-shell-root button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.app-shell-root button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.app-shell-root :focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Prototype `a` reset: links are styled per component, never blue/underlined. */
+.app-shell-root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * 2a. Icon shim
+ *
+ * In the prototype `.ph` is a Phosphor icon-font ligature slot, so its
+ * `font-size` IS the size control. Here the same class names wrap inline SVG
+ * (contract 12 section2.1: never ship the 196 KB font), and this block keeps every
+ * `font-size` rule below working verbatim. The class names stay unchanged on
+ * purpose so a future `MLIcon` can take over without touching a template.
+ * ------------------------------------------------------------------ */
+
+.app-shell-root .ph {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+/* ------------------------------------------------------------------ *
+ * 3. Shell grid - contract 12 section3
+ *
+ *   .app-shell-root
+ *     .app-shell      grid: 205px sidebar + fluid workspace, max 1160px
+ *     .mobile-nav     fixed bottom tabs, <690px only
+ * ------------------------------------------------------------------ */
+
+.app-shell {
+  max-width: var(--shell-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  align-items: start;
+}
+
+/* ------------------------------------------------------------------ *
+ * 4. Sidebar (>=690px)
+ *
+ * DEVIATION, deliberately: contract 12 section 3.1 says "left border 1px solid var(--line)"
+ * but the prototype rule is `border-right`. The sidebar sits LEFT of the
+ * workspace, so only a right border draws the divider the spec describes; a
+ * left border would draw a line against the window edge. The prototype wins -
+ * reported in the delivery note.
+ * ------------------------------------------------------------------ */
+
+.sidebar {
+  min-height: 100dvh;
+  position: sticky;
+  top: 0;
+  background: var(--surface-sidebar);
+  border-right: 1px solid var(--line);
+  padding: var(--sidebar-pad-y-top) var(--sidebar-pad-x) var(--sidebar-pad-y-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sidebar-gap);
+}
+
+.sidebar .logo {
+  justify-content: flex-start;
+  padding-left: 7px;
+}
+
+.sidebar-home {
+  display: grid;
+  gap: 5px;
+}
+
+/* Desktop nav row. Contract 12 section3.1 gives `min-height: 43px` for the row and
+   "touch target >= 44px" in the same table; the 1px conflict is resolved in
+   favour of 44px, which is the value an accessibility check measures and is
+   visually indistinguishable. */
+.sidebar .navitem {
+  width: 100%;
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-nav-desktop);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 800;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar .navitem b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 29px;
+  flex: none;
+  font-weight: 400;
+}
+
+.sidebar .navitem .ph {
+  font-size: 20px;
+}
+
+.sidebar .navitem.active {
+  background: var(--surface-sidebar-active);
+  color: var(--green);
+}
+
+.sidebar .navitem:hover:not(.active) {
+  background: var(--surface-hover-outline);
+}
+
+.sidebar-footer {
+  display: grid;
+  gap: 14px;
+  margin-top: auto;
+  justify-items: start;
+}
+
+.sidebar-footer .action {
+  width: 100%;
+  font-size: 11px;
+  /* Prototype 40px tall; the 44px touch floor wins (contract 05 section10). */
+  min-height: var(--tap-min);
+}
+
+/* ------------------------------------------------------------------ *
+ * 5. Workspace - the content column
+ * ------------------------------------------------------------------ */
+
+.workspace {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--workspace-max);
+  margin: 0 auto;
+}
+
+.workspace > header {
+  margin: 12px var(--shell-gutter-wide) 0;
+}
+
+.workspace > main {
+  padding: 0 var(--shell-gutter-wide) 36px;
+}
+
+/* ------------------------------------------------------------------ *
+ * 6. Toolbar - logo (mobile) / back arrow (nested) + label + avatar
+ * ------------------------------------------------------------------ */
+
+.toolbar {
+  height: var(--toolbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* On desktop the brand already lives in the sidebar; repeating it in the
+   workspace header would read as two logos on one screen. */
+.app-shell-root .mobile-toolbar .logo {
+  display: none;
+}
+
+.app-shell-root .logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display-strong);
+  font-size: 22px;
+  letter-spacing: -0.9px;
+}
+
+.app-shell-root .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-mark);
+  background: var(--green);
+  color: var(--on-mark);
+}
+
+.app-shell-root .mark .ph {
+  font-size: 20px;
+}
+
+.app-shell-root .circle {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  width: 38px;
+  min-width: 38px;
+  border-radius: var(--radius-full);
+  background: var(--white);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.app-shell-root .circle:hover:not(:disabled) {
+  background: var(--mint);
+}
+
+.app-shell-root .circle .ph {
+  font-size: 19px;
+}
+
+/* The 38px circle is the prototype's drawing. The tap area is grown to the 44px
+   floor by an invisible inset overlay so the visual size does not change. */
+.app-shell-root .toolbar .circle {
+  position: relative;
+}
+
+.app-shell-root .toolbar .circle::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--tap-min) - 38px) / -2);
+}
+
+.app-shell-root .toplabel {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+}
+
+.app-shell-root .toplabel.page {
+  color: var(--ink);
+  font-size: 13px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.app-shell-root .avatar {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  flex: none;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--mint);
+  color: var(--green);
+}
+
+.app-shell-root .avatar.a1 {
+  background: var(--avatar-1-bg);
+  color: var(--avatar-1-ink);
+}
+
+.app-shell-root .avatar.a2 {
+  background: var(--avatar-2-bg);
+  color: var(--avatar-2-ink);
+}
+
+.app-shell-root .avatar.a3 {
+  background: var(--avatar-3-bg);
+  color: var(--avatar-3-ink);
+}
+
+/* ------------------------------------------------------------------ *
+ * 7. Text link - prototype `.text-link`
+ *
+ * 29px in the prototype, below the 44px touch minimum; the glyphs stay 12px and
+ * the hit area expands (contract 05 section10).
+ * ------------------------------------------------------------------ */
+
+.app-shell-root .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.app-shell-root .text-link:hover {
+  text-decoration: underline;
+}
+
+.app-shell-root .text-link .ph {
+  font-size: 14px;
+}
+
+/* ------------------------------------------------------------------ *
+ * 8. Bottom tabs (<690px) - hidden by default
+ * ------------------------------------------------------------------ */
+
+.mobile-nav {
+  display: none;
+  background: var(--white);
+  border-top: 1px solid var(--line);
+}
+
+/* ------------------------------------------------------------------ *
+ * 9. Shared vocabulary - prototype `.action` / `.badge` / `.iconbox` /
+ *    `.card` / `.spinner`, available to every screen rendered in the shell.
+ * ------------------------------------------------------------------ */
+
+.app-shell-root .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--green);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  white-space: normal;
+}
+
+.app-shell-root .action:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.app-shell-root .action.outline {
+  background: var(--white);
+  color: var(--green);
+  border-color: var(--line-outline);
+}
+
+.app-shell-root .action.outline:hover:not(:disabled) {
+  background: var(--surface-hover-outline);
+  filter: none;
+}
+
+.app-shell-root .action .ph {
+  font-size: 17px;
+}
+
+.app-shell-root .action .spinner {
+  width: 14px;
+  height: 14px;
+}
+
+/* Prototype `.action.tiny` is 34px tall. It is still an interactive control, so
+   the visible height grows to the 44px touch floor here (contract 05 section10). */
+.app-shell-root .action.tiny {
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  font-size: 11px;
+  border-radius: var(--radius-tiny-button);
+  white-space: nowrap;
+  flex: none;
+}
+
+.app-shell-root .action.tiny .ph {
+  font-size: 14px;
+}
+
+.app-shell-root .badge {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 10px;
+  padding: 5px 8px;
+  border-radius: var(--radius-badge);
+  background: var(--mint);
+  color: var(--green);
+  flex: none;
+}
+
+.app-shell-root .badge .ph {
+  font-size: 13px;
+}
+
+.app-shell-root .badge.warm {
+  background: var(--peach);
+  color: var(--rust);
+}
+
+.app-shell-root .badge.soft {
+  background: var(--tan);
+  color: var(--gold);
+}
+
+.app-shell-root .badge.ghost {
+  background: var(--surface-ghost);
+  color: var(--muted);
+}
+
+.app-shell-root .iconbox {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-iconbox);
+  background: var(--mint);
+  color: var(--green);
+  flex: none;
+}
+
+.app-shell-root .iconbox.warm {
+  background: var(--peach);
+  color: var(--rust);
+}
+
+.app-shell-root .iconbox.soft {
+  background: var(--tan);
+  color: var(--gold);
+}
+
+.app-shell-root .iconbox .ph {
+  font-size: 20px;
+}
+
+.app-shell-root .spinner {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-full);
+  animation: shell-spin 700ms linear infinite;
+}
+
+.app-shell-root .spinner.large {
+  width: 26px;
+  height: 26px;
+  border-width: 2.5px;
+}
+
+@keyframes shell-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 10. Home dashboard - contract 12 section4 vocabulary, scoped to `.home-view`
+ * ------------------------------------------------------------------ */
+
+.home-view .heading {
+  margin: 16px 0 6px;
+}
+
+.home-view .heading h1 {
+  font-family: var(--font-display);
+  font-size: 43px;
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-display);
+}
+
+.home-view .homeline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 13px;
+  min-width: 0;
+}
+
+.home-view .homeline > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-view .small {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.home-view .section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 9px;
+}
+
+.home-view .section-head h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-display);
+  letter-spacing: -0.75px;
+}
+
+.home-view .card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  padding: 14px;
+}
+
+.home-view .card.tint {
+  background: var(--mint);
+  border-color: var(--line-tint);
+}
+
+.home-view .card.list {
+  padding: 2px 13px;
+}
+
+.home-view .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-view .left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.home-view .lineitem {
+  min-height: 57px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-view .lineitem:last-child {
+  border-bottom: 0;
+}
+
+/* Prototype `.list.compact .lineitem` - the secondary row inside a card. */
+.home-view .lineitem.compact {
+  min-height: 43px;
+  padding: 5px 0;
+}
+
+.home-view h3 {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.27;
+  overflow-wrap: anywhere;
+}
+
+.home-view .sub {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 650;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.home-view .kicker {
+  font-size: 10px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.home-view .dishname {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: var(--font-weight-display);
+  line-height: 1.12;
+  letter-spacing: -0.6px;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+
+/* A confirmed menu can hold several meals; the kicker only belongs to the first. */
+.home-view .mealname {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: var(--font-weight-display);
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.home-view .vote-card {
+  margin-top: 10px;
+}
+
+/* Honest "nothing to do" line - shown instead of three silent zeros. */
+.home-view .caught-up {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+
+/* Expired batches are the one thing on this page that must read as wrong at a
+   glance (contract 02 sectionB, ruling B-c). */
+.home-view .lineitem.expired h3,
+.home-view .lineitem.expired .sub {
+  color: var(--rust);
+}
+
+/* Count chip for the to-do rows (B03): the number the SERVER counted. */
+.home-view .badge.count {
+  min-width: 26px;
+  padding: 5px 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Whole-row link for a to-do entry. */
+.home-view .todolink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 0;
+  min-height: var(--tap-min);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.home-view .todolink:last-child {
+  border-bottom: 0;
+}
+
+.home-view .todolink:hover {
+  background: var(--surface-hover-tile);
+}
+
+.home-view .card.list .todolink:first-child {
+  padding-top: 12px;
+}
+
+.home-view .card.list .todolink:last-child {
+  padding-bottom: 12px;
+}
+
+/* Quick actions - prototype `.actions` (equal widths, 8px gap). */
+.home-view .actions {
+  display: flex;
+  gap: 8px;
+}
+
+.home-view .actions > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.home-view .action {
+  width: 100%;
+}
+
+/* ------------------------------------------------------------------ *
+ * 11. Home states: skeleton / empty / error
+ * ------------------------------------------------------------------ */
+
+.home-view .empty-art {
+  height: 122px;
+  position: relative;
+  background: var(--mint);
+  border-radius: var(--radius-empty-art);
+  display: grid;
+  place-items: center;
+  color: var(--green);
+  isolation: isolate;
+  overflow: hidden;
+  margin: 13px 0 20px;
+}
+
+.home-view .empty-art::before,
+.home-view .empty-art::after {
+  content: '';
+  position: absolute;
+  width: 185px;
+  height: 185px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--ring-empty-art);
+  z-index: -1;
+}
+
+.home-view .empty-art::before {
+  transform: translate(-66px, 68px);
+}
+
+.home-view .empty-art::after {
+  transform: translate(72px, -80px);
+  border-color: var(--ring-empty-art-alt);
+}
+
+.home-view .empty-art .ph {
+  font-size: 53px;
+}
+
+/* One empty block = illustration + the contract sentence + one action. */
+.home-view .emptystate {
+  display: grid;
+  gap: 13px;
+}
+
+.home-view .emptystate .empty-art {
+  margin: 0;
+}
+
+.home-view .emptystate-body {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+  padding: 0 6px;
+}
+
+.home-view .emptystate .action {
+  width: 100%;
+}
+
+/* Skeleton - Screen 67 "Loading household data...". */
+.home-view .skeleton-lead {
+  height: 180px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line-tint);
+  background: var(--mint);
+  display: grid;
+  place-items: center;
+  color: var(--green);
+  margin-bottom: 14px;
+}
+
+.home-view .skeleton-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.home-view .skeleton-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  padding: 14px;
+}
+
+.home-view .skeleton-bar {
+  height: 13px;
+  border-radius: var(--radius-badge);
+  background: var(--mint);
+}
+
+.home-view .skeleton-bar.short {
+  height: 9px;
+  margin-top: 10px;
+  width: 64%;
+  background: var(--surface-neutral);
+}
+
+/* Error - Screen 66 "network error and retry". */
+.home-view .errorstate {
+  display: grid;
+  gap: 13px;
+}
+
+.home-view .errorstate .card {
+  text-align: center;
+  padding: 20px;
+}
+
+.home-view .errorstate .empty-art {
+  margin: 0;
+}
+
+.home-view .errorstate .action {
+  width: 100%;
+}
+
+/* ------------------------------------------------------------------ *
+ * 12. Toast - contract 12 section4.1 (bottom-right, green, 3200ms)
+ * ------------------------------------------------------------------ */
+
+.app-shell-root .ml-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--z-toast);
+  max-width: calc(100vw - 40px);
+  padding: 12px 15px;
+  border-radius: var(--radius-button);
+  background: var(--green);
+  color: var(--white);
+  font-weight: 800;
+  box-shadow: 0 6px 26px var(--shadow-toast);
+}
+
+/* ------------------------------------------------------------------ *
+ * 13. Responsive - the two contract breakpoints, unchanged
+ * ------------------------------------------------------------------ */
+
+@media (max-width: 690px) {
+  .app-shell {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .workspace > header {
+    margin: 10px var(--shell-gutter) 0;
+  }
+
+  .workspace > main {
+    padding: 0 var(--shell-gutter) 100px;
+  }
+
+  .app-shell-root .mobile-toolbar .logo {
+    display: flex;
+  }
+
+  .mobile-nav {
+    display: flex;
+    position: fixed;
+    z-index: var(--z-mobile-nav);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: space-around;
+    height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+    padding: 7px 9px max(10px, env(safe-area-inset-bottom));
+  }
+
+  .mobile-nav .navitem {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 3px;
+    width: 62px;
+    min-height: var(--tap-min);
+    border: 0;
+    border-radius: var(--radius-nav-mobile);
+    background: transparent;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  .mobile-nav .navitem b {
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 29px;
+    border-radius: var(--radius-nav-mobile);
+    font-weight: 400;
+  }
+
+  .mobile-nav .navitem .ph {
+    font-size: 20px;
+  }
+
+  .mobile-nav .navitem.active {
+    color: var(--green);
+  }
+
+  .mobile-nav .navitem.active b {
+    background: var(--lime);
+  }
+
+  .app-shell-root .ml-toast {
+    right: 13px;
+    bottom: 77px;
+    max-width: calc(100vw - 26px);
+  }
+}
+
+@media (max-width: 375px) {
+  .workspace > main {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  .workspace > header {
+    margin-inline: 15px;
+  }
+
+  .home-view .heading h1 {
+    font-size: 39px;
+  }
+
+  .home-view .section-head h2 {
+    font-size: 22px;
+  }
+
+  .home-view .actions {
+    gap: 6px;
+  }
+
+  .home-view .action {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .mobile-nav .navitem {
+    width: 58px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell-root *,
+  .app-shell-root *::before,
+  .app-shell-root *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

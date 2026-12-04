@@ -1,10 +1,10 @@
 /**
- * English copy — the single source of user-facing strings (requirement I03).
+ * English copy - the single source of user-facing strings (requirement I03).
  *
  * Iron rule: no Chinese string may appear in any component. Keeping every label
  * here means the "is the UI fully English?" check is one file, not thirteen.
  *
- * Structure mirrors the screens (UI01–UI13) so a view imports exactly one branch.
+ * Structure mirrors the screens (UI01-UI13) so a view imports exactly one branch.
  * Placeholders use `{name}` and are filled by `format()` below.
  */
 
@@ -31,9 +31,9 @@ export const t = {
     done: 'Done',
     retry: 'Retry',
     refresh: 'Refresh',
-    loading: 'Loading…',
-    saving: 'Saving…',
-    submitting: 'Submitting…',
+    loading: 'Loading...',
+    saving: 'Saving...',
+    submitting: 'Submitting...',
     optional: 'Optional',
     required: 'Required',
     yes: 'Yes',
@@ -57,6 +57,33 @@ export const t = {
     settings: 'Settings',
   },
 
+  // -----------------------------------------------------------------
+  // App shell - contract 12 section3 (sidebar >=690px / bottom tabs <690px).
+  //
+  // The five entries and their labels come from the prototype's own nav
+  // bar (every screen): Home / Fridge / Meals / Shop / Family. They are
+  // deliberately NOT merged into `nav` above: `nav.menu` means the "Menu"
+  // screen family (UI05-UI08), while the shell's third tab is "Meals",
+  // which is the label the prototype shows. Keeping both avoids silently
+  // relabelling an existing key some other view already reads.
+  // -----------------------------------------------------------------
+  shell: {
+    navLabel: 'Primary',
+    nav: {
+      home: 'Home',
+      fridge: 'Fridge',
+      meals: 'Meals',
+      shop: 'Shop',
+      family: 'Family',
+    },
+    back: 'Go back',
+    household: 'Household',
+    logOut: 'Log out',
+    loggingOut: 'Signing out...',
+    logOutFailed: 'Could not sign out.',
+    skipToContent: 'Skip to content',
+  },
+
   auth: {
     loginTitle: 'Log in',
     loginSubtitle: 'Welcome back to MenuLoop',
@@ -78,8 +105,8 @@ export const t = {
     haveAccount: 'Already have an account?',
     switchToRegister: 'Create one',
     switchToLogin: 'Log in',
-    loggingIn: 'Logging in…',
-    registering: 'Creating account…',
+    loggingIn: 'Logging in...',
+    registering: 'Creating account...',
     loggedOut: 'You have been logged out.',
     welcomeBack: 'Welcome back, {name}!',
     accountCreated: 'Account created. Welcome, {name}!',
@@ -87,8 +114,8 @@ export const t = {
     memberBadge: 'Member',
 
     // ---------------------------------------------------------------
-    // UI01 — login / register screen (prototype screens 1 and 2).
-    // contract 02 §A v1.5.0 moved the account field from `username` to
+    // UI01 - login / register screen (prototype screens 1 and 2).
+    // contract 02 sectionA v1.5.0 moved the account field from `username` to
     // `email`, so the labels below are the prototype's, verbatim.
     // Validation strings live here rather than in `error` because the
     // `error` group is owned by another file-owner this round.
@@ -108,7 +135,7 @@ export const t = {
     forgotPassword: 'Forgot password?',
     forgotUnavailable: 'Password recovery is not available yet.',
     signIn: 'Sign in',
-    signingIn: 'Signing in…',
+    signingIn: 'Signing in...',
     createAccount: 'Create an account',
     createAccountAction: 'Create account',
     newToMenuLoop: 'New to MenuLoop?',
@@ -125,7 +152,7 @@ export const t = {
   },
 
   // -----------------------------------------------------------------
-  // UI02 — /setup. Prototype screens 3–6, verbatim.
+  // UI02 - /setup. Prototype screens 3-6, verbatim.
   // The prototype says "household" on this flow and "family" in the API;
   // the user-facing copy keeps the prototype's word.
   // -----------------------------------------------------------------
@@ -136,30 +163,30 @@ export const t = {
     headingLine1: 'Set up your',
     headingLine2: 'household',
 
-    // Screen 3 — create card
+    // Screen 3 - create card
     createTitle: 'Create a household',
     createHint: 'Start a shared space for your family.',
     create: 'Create household',
-    creating: 'Creating…',
+    creating: 'Creating...',
     sheetSubtitle: "You'll be the household admin.",
     familyName: 'Household name',
     familyNamePlaceholder: 'e.g. The Park household',
     sheetInfo: 'You can invite others once your shared space is ready.',
 
-    // Screen 3 — join card
+    // Screen 3 - join card
     joinTitle: 'Join a household',
     joinHint: 'Enter an invite code from a member.',
     inviteCode: 'Invite code',
     inviteCodePlaceholder: 'Enter code',
     join: 'Join household',
-    joining: 'Joining…',
+    joining: 'Joining...',
 
-    // Screen 5 — confirmation dialog
+    // Screen 5 - confirmation dialog
     confirmTitle: 'Join this household?',
     confirmSubtitle: 'You will join as a member.',
     confirmCodeNote: "Make sure this code came from someone you know.",
 
-    // Screen 6 — the code is unusable (40402)
+    // Screen 6 - the code is unusable (40402)
     expiredTitle: 'Invite expired',
     expiredSubtitle: 'Ask a household member for a new code.',
     expiredCardTitle: "This code can't be used",
@@ -168,8 +195,8 @@ export const t = {
     tryAnotherCode: 'Try another code',
     backToJoin: 'Back to the invite code',
 
-    // Create success — the invite code reveal.
-    // Required by `02-前端需求-Vue/页面与路由.md` UI02: show the invite code after
+    // Create success - the invite code reveal.
+    // Required by the page-and-route spec (UI02): show the invite code after
     // a successful create, and guide the user to invite members. A new admin has
     // nobody to ask for the code, so the app hands it to them before they leave.
     createdTitle: 'Your household is ready',
@@ -210,6 +237,48 @@ export const t = {
     expiresToday: 'Expires today',
     expiresIn: 'Expires in {count} days',
     expired: 'Expired',
+
+    /* ---- UI03 /: the dashboard's own copy (B01-B04) ---- */
+
+    // States. `emptyMenu` / `emptyFridge` above are the contract 05 section6
+    // sentences and are used VERBATIM - do not reword them here.
+    loading: 'Loading your household...',
+    failedTitle: "Couldn't load your household",
+    retryHint: 'Check your connection and try again.',
+
+    // Screen 77 - the first-run variant, shown only when the household has no
+    // menu, nothing expiring and no open tasks.
+    welcomeTitle: 'Your household is ready',
+    welcomeBody: 'Add a few ingredients or plan your first dinner.',
+
+    // B01.
+    viewMenu: 'Open menu',
+    dinnerVote: 'Dinner vote',
+    voteHint: 'Voting is open.',
+    mealCount: '{count} dishes',
+
+    // B02.
+    viewFridge: 'View fridge',
+
+    // B03 - one hint per entry, so the count means something.
+    pendingVotesHint: 'A household vote is open.',
+    pendingPurchasesHint: 'Items still to buy.',
+    pendingFeedbacksHint: 'Meals waiting to be rated.',
+    allCaughtUp: 'Nothing waiting for you right now.',
+
+    // Diners line (B01). `expectedDiners` lives in `menu` and is re-used; the
+    // singular form is spelled out here because "{count} diners" reads wrong at 1.
+    dinersHint: 'Planned portions for this meal.',
+    dinersOne: '1 diner',
+    dinersMany: '{count} diners',
+    noDishes: 'No dishes listed',
+
+    // B.2: the member has already voted but the cycle is still open. Without
+    // this branch the home card kept offering "Vote now" to someone who had
+    // just voted, which reads as if the vote was lost.
+    voteDone: 'Your vote is in',
+    voteDoneHint: 'Waiting for the rest of the household.',
+    changeVote: 'Change vote',
   },
 
   fridge: {
@@ -245,7 +314,7 @@ export const t = {
     title: 'Smart recommendation',
     generate: 'Generate candidates',
     regenerate: 'Regenerate',
-    generating: 'Generating…',
+    generating: 'Generating...',
     empty: 'Not enough data. Add ingredients first.',
     shortfall: 'Only {count} candidates available this time.',
     usesExpiring: 'Uses {count} expiring ingredients',
@@ -314,7 +383,7 @@ export const t = {
     requiredIngredients: 'Required ingredients',
     markComplete: 'Mark as done',
     markCancelled: 'Cancel meal',
-    completing: 'Completing…',
+    completing: 'Completing...',
     completeTitle: 'Confirm what was used',
     completed: 'Meal completed. Stock updated.',
     cancelled: 'Meal cancelled. No stock was deducted.',
@@ -331,7 +400,7 @@ export const t = {
     title: 'Shopping',
     empty: 'No shopping list yet. Confirm a menu first.',
     generate: 'Generate list',
-    generating: 'Generating…',
+    generating: 'Generating...',
     addItem: 'Add item',
     required: 'Needed',
     inStock: 'From stock',
@@ -397,8 +466,8 @@ export const t = {
     // Page heading. `title` above is the toolbar label; this one is the H1 when
     // `/families/current` has not answered yet (or returns no name).
     pageTitle: 'Household',
-    subtitleOne: '1 member · You are {role}',
-    subtitleMany: '{count} members · You are {role}',
+    subtitleOne: '1 member - You are {role}',
+    subtitleMany: '{count} members - You are {role}',
     roleAdmin: 'Admin',
     roleMember: 'Member',
     you: 'You',
@@ -408,7 +477,7 @@ export const t = {
 
     // Member list states.
     membersEmpty: 'No members to show yet.',
-    membersLoading: 'Loading members…',
+    membersLoading: 'Loading members...',
     membersFailed: 'Could not load the member list.',
     householdFailed: 'Could not load your household.',
 
@@ -423,8 +492,8 @@ export const t = {
     inviteHelp: 'Share this code with people you want to add.',
     inviteResetNote: 'A new code stops the current one from working immediately.',
     inviteMissing: 'No invite code available.',
-    inviteLoading: 'Loading code…',
-    refreshing: 'Generating…',
+    inviteLoading: 'Loading code...',
+    refreshing: 'Generating...',
 
     // Dietary preferences (A06). The two groups are deliberately NOT the same
     // kind of control: one ranks dishes, the other removes them.
@@ -437,7 +506,7 @@ export const t = {
     hardGroupHint:
       'Dishes containing anything listed here are removed from your recommendations. Never overridden.',
     hardBadge: 'Always applied',
-    prefsLoading: 'Loading your preferences…',
+    prefsLoading: 'Loading your preferences...',
     prefsFailed: 'Could not load your preferences.',
     tagPlaceholder: 'Type, then press Enter',
     tagEmpty: 'Nothing added yet.',
@@ -459,7 +528,7 @@ export const t = {
     usernameRequired: 'Username is required.',
     passwordRequired: 'Password is required.',
     passwordTooShort: 'Password must be at least 6 characters.',
-    usernameTooShort: 'Username must be 3–32 characters.',
+    usernameTooShort: 'Username must be 3-32 characters.',
     usernameInvalid: 'Use letters, numbers and underscores only.',
     nicknameRequired: 'Nickname is required.',
     inviteCodeRequired: 'Invite code is required.',
