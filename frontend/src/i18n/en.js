@@ -308,6 +308,64 @@ export const t = {
     naturalInputPlaceholder: 'e.g. 3 eggs expiring next Monday',
     parsedTitle: 'Review before saving',
     emptyClearance: 'Nothing needs using up right now.',
+
+    /* ---- UI04 /fridge: controls, sheets and states added by fe-fridge ---- */
+
+    // Ruling C-c: the two P1 entries stay visible but disabled, with this tooltip.
+    aiUnavailableTooltip: 'AI feature unavailable, use manual mode',
+    aiHint: 'AI features are unavailable right now. Use the manual form instead.',
+
+    // Heading + tabs.
+    subtitle: 'What your household has on hand.',
+    clearanceSubtitle: 'Start dinner with food closest to its use-by date.',
+
+    // C07 filters (Screen 24).
+    searchPlaceholder: 'Search by ingredient name',
+    allCategories: 'All categories',
+    allStatuses: 'All statuses',
+    clearFilters: 'Clear filters',
+    storageStatusLabel: 'Stock status',
+
+    // Loading / error states (Screens 67 / 66).
+    loadingTitle: 'Loading your fridge...',
+    failedTitle: "Couldn't load your fridge",
+
+    // "Use 2 ingredients soon" teaser + clearance board (Screens 18 / 19).
+    useSoonTeaser: 'Use {count} ingredients soon',
+    useSoonHint: 'Build a meal around them.',
+    findMeals: 'Find meals to use them',
+    useBy: 'Use by',
+    unavailable: 'Unavailable',
+    needsAttention: 'Needs attention',
+    expiredHint: 'Expired batches are excluded from meal suggestions.',
+    useFirstHeading: 'Use it first',
+    planUsable: 'Plan with usable food',
+    quickAdd: 'Quick add',
+
+    // Batch row + admin actions.
+    editBatch: 'Edit batch',
+    discardBatch: 'Discard batch',
+    editBatchOf: 'Edit batch of {name}',
+    discardBatchOf: 'Discard batch of {name}',
+    editSubtitle: '{name} - use by {date}',
+
+    // Add / edit sheet (Screens 20 / 22).
+    addHint: 'Add a new batch to your shared fridge.',
+    selectCategory: 'Choose a category',
+    selectUnit: 'Choose a unit',
+    expiryHint: 'Use-by dates help MenuLoop suggest meals for ingredients you need to use first.',
+    saveIngredient: 'Save ingredient',
+    saveChanges: 'Save changes',
+    nameRequired: 'Enter an ingredient name.',
+    categoryRequired: 'Choose a category.',
+    adminHint: 'Only an admin can change the fridge.',
+
+    // Discard dialog (Screen 23).
+    removeBody: '{name} - {quantity} {unit}. It will be removed from available stock.',
+    reason: 'Reason',
+    reasonPastDate: 'Past use-by date',
+    reasonSpoiled: 'Spoiled',
+    reasonOther: 'Other',
   },
 
   recommend: {

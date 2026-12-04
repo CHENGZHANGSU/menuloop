@@ -22,6 +22,7 @@ import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import FamilySetupView from '../views/FamilySetupView.vue'
 import FamilyView from '../views/FamilyView.vue'
+import FridgeView from '../views/FridgeView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 /**
@@ -66,7 +67,7 @@ export const routes = [
   {
     path: '/fridge',
     name: 'fridge',
-    component: HomeView, // TODO(UI04): views/FridgeView.vue — inventory & clearance board
+    component: FridgeView, // UI04: real inventory & clearance board
     meta: { layout: 'main', ui: 'UI04', adminEdit: true },
   },
   {
