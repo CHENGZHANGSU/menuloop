@@ -439,7 +439,9 @@ const routes = [
   ),
 
   /* ---------------- H · stats ---------------- */
-  route('GET', /^\/stats\/ingredient-utilization$/, () => ok(db.stats.ingredientUtilization)),
+  route('GET', /^\/stats\/ingredient-utilization$/, ({ query }) =>
+    ok(db.statsForPeriod(query.get('periodDays')).ingredientUtilization),
+  ),
   route('GET', /^\/stats\/recipe-preference$/, () => ok(db.stats.recipePreference)),
   route('GET', /^\/stats\/decision-completion$/, () => ok(db.stats.decisionCompletion)),
 

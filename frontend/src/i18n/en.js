@@ -858,6 +858,45 @@ export const t = {
     loadingTitle: 'Loading taste memory...',
     failedTitle: "Couldn't load taste memory",
     disputedBadge: 'Mixed',
+
+    /* ---- UI13 /family/stats (screens 62 / 134, module H, contract 02 §H) ---- */
+    // `statsTitle` above is the toolbar label; this namespace holds every
+    // user-facing string the overview itself renders. All rates/counts are
+    // server-owned — only these labels are local.
+    stats: {
+      title: 'Data overview',
+      subtitle: 'How your household uses food, rates dishes and completes decisions.',
+      loading: 'Loading your overview...',
+      failed: "Couldn't load your overview",
+      retry: 'Retry',
+      ingredientUtilization: 'Ingredient utilization',
+      recipePreference: 'Recipe preference',
+      decisionCompletion: 'Decision completion',
+      period: 'Period',
+      days: 'Last {count} days',
+      daysShort: '{count}d',
+      utilization: 'Utilization rate',
+      expiringBatches: 'Expiring batches',
+      consumedBatches: 'Consumed',
+      byCategory: 'By category',
+      noCategory: 'Uncategorized',
+      topLoved: 'Most loved',
+      disputed: 'Mixed opinions',
+      noLoved: 'No dishes have two or more votes to make them again yet.',
+      noDisputed: 'No dishes have both "make again" and "never" ratings yet.',
+      loveCount: '{count} loved',
+      neverCount: '{count} never',
+      totalCycles: 'Total cycles',
+      confirmedCycles: 'Confirmed',
+      restartedCycles: 'Restarted',
+      averageParticipation: 'Average participation',
+      highConsensus: 'High consensus',
+      noData: 'No data available yet.',
+      of: '{consumed} of {total}',
+      countDishes: '{count} dishes',
+      countCycles: '{count} cycles',
+      countCategories: '{count} categories',
+    },
   },
 
   error: {

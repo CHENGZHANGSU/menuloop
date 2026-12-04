@@ -1,20 +1,24 @@
 /**
- * Statistics endpoints — contract 02 §H (P1).
+ * Statistics endpoints — contract 02 §H (P1, v1.12.0).
  *
- * ⚠️ The contract defines the three paths but NOT their response bodies
- * (reported as gap S6). Each function resolves to `object` on purpose rather than
- * to an invented type: when the schema lands, add a JSDoc typedef here and the
- * store/UI swap is a single file.
+ * The three response bodies are defined in `02 §H` (H01 ingredient utilization,
+ * H02 recipe preference, H03 decision completion). All `rate` fields are JSON
+ * numbers in 0–1 rounded to 2 decimals by the server; the client only formats
+ * them as percentages and never recomputes them (iron rule 4).
  */
 
 import { request } from './http.js'
 
 /**
  * GET /api/stats/ingredient-utilization — expiring-batch consumption rate (H01).
+ * `periodDays` (default 30) is the statistics window sent as a query parameter.
+ * @param {{ periodDays?: number }} [options]
  * @returns {Promise<object>}
  */
-export function ingredientUtilization() {
-  return request.get('/stats/ingredient-utilization')
+export function ingredientUtilization(options = {}) {
+  const params =
+    options.periodDays === undefined ? undefined : { periodDays: options.periodDays }
+  return request.get('/stats/ingredient-utilization', params ? { params } : undefined)
 }
 
 /**
