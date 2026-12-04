@@ -55,7 +55,9 @@ export const routes = [
     name: 'home',
     component: HomeView,
     meta: { layout: 'main', ui: 'UI03' },
-    // NOTE: HomeView is the pre-existing scaffold page; left untouched per scope.
+    // UI03 is real: HomeView renders the B01-B04 dashboard inside `AppShell`
+    // (the shell owns the 5-entry navigation for every `layout: 'main'` route,
+    // so the screens below still render it because they currently point here).
   },
 
   // ---------------------------------------------------------------------
