@@ -19,6 +19,9 @@ public interface FeedbackRepository extends JpaRepository<Feedback, String> {
 
     Optional<Feedback> findByIdAndFamilyId(String id, String familyId);
 
+    /** G08 所有权校验：评价必须同时属于本家庭与当前成员（他人 → 40301，不泄漏存在性）。 */
+    Optional<Feedback> findByIdAndMemberId(String id, String memberId);
+
     List<Feedback> findByMemberIdOrderByCreatedAtDesc(String memberId);
 
     List<Feedback> findByFamilyIdOrderByCreatedAtDesc(String familyId);

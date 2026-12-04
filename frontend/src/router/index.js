@@ -28,15 +28,15 @@ import VoteView from '../views/VoteView.vue'
 import ResultView from '../views/ResultView.vue'
 import MenuDetailView from '../views/MenuDetailView.vue'
 import ShoppingView from '../views/ShoppingView.vue'
+import FeedbackView from '../views/FeedbackView.vue'
+import TasteMemoryView from '../views/TasteMemoryView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 /**
  * Route table.
  *
- * UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09 and UI11 have real views.
- * UI10, UI12 and UI13 still point at HomeView as a deliberate stop-gap so the
- * navigation surface is settled and every route is reachable; wiring them to real
- * views is a one-line change each once their modules land.
+ * UI01-UI12 have real views. UI13 still points at HomeView as a deliberate
+ * stop-gap: its H01-H03 schemas are P1 and the data module is not landed yet.
  */
 export const routes = [
   {
@@ -102,7 +102,7 @@ export const routes = [
   {
     path: '/menu/feedback/:mealId',
     name: 'feedback',
-    component: HomeView, // TODO(UI10): views/FeedbackView.vue
+    component: FeedbackView, // UI10: after-dinner rating (module G)
     meta: { layout: 'main', ui: 'UI10' },
   },
   {
@@ -120,7 +120,7 @@ export const routes = [
   {
     path: '/family/taste',
     name: 'taste',
-    component: HomeView, // TODO(UI12): views/TasteMemoryView.vue
+    component: TasteMemoryView, // UI12: household taste memory (module G)
     meta: { layout: 'main', ui: 'UI12' },
   },
   {

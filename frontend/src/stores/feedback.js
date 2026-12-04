@@ -1,10 +1,13 @@
 /**
- * feedback store — requirements G01–G08. Skeleton.
+ * feedback store — requirements G01–G08 (contract 02 §G, v1.11.0).
  *
- * KNOWN CONTRACT GAP (reported as B6): the member-history payload carries no
- * feedback `id`, but `PUT /feedback/{feedbackId}` needs one. So `canEdit` is
- * false until the server supplies an id; the UI must hide the edit control rather
- * than issue a request to /feedback/undefined.
+ * Every history row carries a `feedbackId` (contract v1.2 G1), so edit and
+ * remove are always addressable: the store issues `PUT /feedback/{feedbackId}`
+ * and `DELETE /feedback/{feedbackId}` directly. There is no "cannot edit"
+ * workaround and no local id synthesis.
+ *
+ * Nothing here decides ratings, likes, disputes or expiry dates: `commonLikes`,
+ * `takingABreak[].until` and all history values are server-owned (iron rule 4).
  */
 
 import { defineStore } from 'pinia'
@@ -25,13 +28,15 @@ export const useFeedbackStore = defineStore('feedback', () => {
   const isEmpty = computed(() => myHistory.value.length === 0)
 
   /**
-   * True when the history rows actually carry an id, i.e. when G08 editing is
-   * reachable through the documented API.
+   * Compatibility getter retained for the runtime suite: true when at least one
+   * history row carries the contract's `feedbackId`. No view consults this to
+   * hide an edit control — every row is addressed by its own `feedbackId`.
    */
-  const canEdit = computed(() => myHistory.value.some((f) => Boolean(f.id)))
+  const canEdit = computed(() => myHistory.value.some((f) => Boolean(f.feedbackId)))
 
   /**
-   * @param {{ mealId: string, recipeId: string, rating: string, reason?: string }} body
+   * @param {{ mealId: string, recipeId: string, rating: string,
+   *          reason?: string|null, note?: string|null }} body
    */
   async function submit(body) {
     submitting.value = true
@@ -48,18 +53,32 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   /**
+   * Modify an existing rating (G08). All fields are optional; `note` is passed
+   * through unchanged. The row is keyed by `feedbackId` everywhere.
+   *
    * @param {string} feedbackId
-   * @param {{ rating?: string, reason?: string }} body
+   * @param {{ rating?: string, reason?: string|null, note?: string|null }} body
    */
   async function update(feedbackId, body) {
-    if (!feedbackId) {
-      // Guard rail: never issue /feedback/undefined (see the B6 gap).
-      throw new Error('Feedback id is required to edit a rating')
-    }
+    if (!feedbackId) throw new Error('feedbackId is required to edit a rating')
     const data = await feedbackApi.update(feedbackId, body)
-    const i = myHistory.value.findIndex((f) => f.id === feedbackId)
+    const i = myHistory.value.findIndex((f) => f.feedbackId === feedbackId)
     if (i >= 0) myHistory.value[i] = { ...myHistory.value[i], ...data.feedback }
     return data.feedback
+  }
+
+  /**
+   * Remove a rating (ruling G-a). The server also deletes the derived
+   * TEMPORARY_DISLIKE; the client only drops the row after a successful DELETE.
+   *
+   * @param {string} feedbackId
+   * @returns {Promise<{ ok: true }>}
+   */
+  async function remove(feedbackId) {
+    if (!feedbackId) throw new Error('feedbackId is required to remove a rating')
+    const data = await feedbackApi.remove(feedbackId)
+    myHistory.value = myHistory.value.filter((f) => f.feedbackId !== feedbackId)
+    return data
   }
 
   /**
@@ -81,9 +100,18 @@ export const useFeedbackStore = defineStore('feedback', () => {
   }
 
   async function loadFamilyPreferences() {
-    const data = await feedbackApi.familyPreferences()
-    familyPreferences.value = data
-    return data
+    loading.value = true
+    error.value = null
+    try {
+      const data = await feedbackApi.familyPreferences()
+      familyPreferences.value = data
+      return data
+    } catch (e) {
+      error.value = e
+      throw e
+    } finally {
+      loading.value = false
+    }
   }
 
   /**
@@ -106,6 +134,7 @@ export const useFeedbackStore = defineStore('feedback', () => {
     canEdit,
     submit,
     update,
+    remove,
     loadMine,
     loadFamilyPreferences,
     loadHints,
