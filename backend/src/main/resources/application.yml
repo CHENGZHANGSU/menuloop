@@ -1,12 +1,17 @@
 # ============================================================
 # MenuLoop 后端配置
 #
-# 默认（无 profile）：本地开发，H2 内存库，零依赖启动
-# prod profile   ：生产部署，Neon PostgreSQL
+# 数据库连接：仅 Neon PostgreSQL（无本地 H2 连接方式）。
+# 默认（无 profile）与 neondb profile 均为 Neon，密码必须由 DB_PASSWORD 注入。
+# prod profile 额外强制所有参数走环境变量、无任何默认值。
 #
 # 启动示例：
-#   本地   java -jar app.jar
-#   生产   java -jar app.jar --spring.profiles.active=prod
+#   默认/部署 java -jar app.jar                          # 需 DB_PASSWORD
+#   显式 neondb java -jar app.jar --spring.profiles.active=neondb
+#   生产      java -jar app.jar --spring.profiles.active=prod  # 全环境变量注入
+#
+# 注意：测试（src/test/resources/application.yml）仍使用 H2 内存库做隔离，
+#      不会连接 Neon，也不污染生产数据。
 # ============================================================
 
 server:
@@ -16,26 +21,44 @@ spring:
   application:
     name: menuloop
 
-  # ---------- 本地开发数据源：H2 内存库 ----------
+  # ---------- 数据源：Neon PostgreSQL（唯一连接方式） ----------
   datasource:
-    url: jdbc:h2:mem:menuloop;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    # Neon 原始连接串 postgresql://user:pass@host/db?sslmode=...
+    # Spring 需要 jdbc: 前缀，这里直接写成 jdbc 形式。
+    # 用 -pooler 地址：Neon 连接池对 HikariCP 小池子更友好。
+    url: ${DATABASE_URL:jdbc:postgresql://ep-dry-wave-biu93hoe-pooler.c-5.ap-southeast-1.aws.neon.tech:5432/neondb?sslmode=require}
+    username: ${DB_USER:neondb_owner}
+    # 密码【不在本文件】。本文件被 git 跟踪，明文会进版本历史。
+    # 必须由环境变量 DB_PASSWORD 注入，否则 Neon SCRAM 认证会拒绝连接。
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      # Neon 免费层连接数有限，池子要小
+      maximum-pool-size: 5
+      minimum-idle: 1
+      # Neon 在 5 分钟无活动后挂起计算并断开连接，max-lifetime 必须小于该窗口
+      max-lifetime: 240000        # 4 分钟
+      idle-timeout: 60000         # 1 分钟
+      keepalive-time: 120000      # 2 分钟发心跳保活
+      connection-timeout: 30000
+      validation-timeout: 5000
+      # Neon 计算挂起后首个连接会较慢，给足重试机会
+      initialization-fail-timeout: 60000
 
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     open-in-view: false       # 避免懒加载在视图层触发额外查询
     properties:
       hibernate:
-        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
 
   h2:
     console:
-      enabled: ${H2_CONSOLE:true}
-      path: /h2-console
+      enabled: false
 
   # JSON 序列化：日期统一 ISO-8601，不输出时间戳数字
   #
@@ -59,79 +82,22 @@ menuloop:
 logging:
   level:
     com.menuloop: INFO
+
 ---
 # ============================================================
-# neondb：直连 Neon PostgreSQL（开发/联调用，数据持久化）
-#
-# 与 prod 的区别：prod 走环境变量（部署平台注入），
-# 这个 profile 带默认值，方便本地直接 `--spring.profiles.active=neondb` 起来。
-#
-# ⚠️ 不要把密码硬编码进本文件后提交。默认值只是给本机联调省事，
-#    真正部署时用环境变量覆盖（写法见下方注释）。
+# neondb profile：默认 Neon 的显式别名（兼容 --spring.profiles.active=neondb）
+# 配置与默认段相同，无额外覆盖。
 # ============================================================
 spring:
   config:
     activate:
       on-profile: neondb
 
-  datasource:
-    # Neon 给出的原始连接串是 postgresql://user:pass@host/db?sslmode=...
-    # Spring 需要 jdbc: 前缀。这里直接写成 jdbc 形式，避免运行时再解析。
-    #
-    # 用 -pooler 地址：Neon 的连接池会替我们处理连接复用，
-    # 对 HikariCP 小池子更友好。若遇到 prepared statement 相关问题，
-    # 可换回不带 -pooler 的直连地址。
-    url: ${DATABASE_URL:jdbc:postgresql://ep-dry-wave-biu93hoe-pooler.c-5.ap-southeast-1.aws.neon.tech:5432/neondb?sslmode=require}
-    username: ${DB_USER:neondb_owner}
-    # ⚠️ 密码【不在本文件】。本文件被 git 跟踪，写在这里会进版本历史。
-    # 实际值放在 `backend/src/main/resources/application-local.yml`，
-    # 那个文件已在 .gitignore 里（见该文件头部说明）。
-    # 部署时用平台环境变量 DB_PASSWORD 注入。
-    password: ${DB_PASSWORD:}
-    driver-class-name: org.postgresql.Driver
-
-    hikari:
-      # Neon 免费层连接数有限，池子要小
-      maximum-pool-size: 5
-      minimum-idle: 1
-      # 关键：Neon 在 5 分钟无活动后挂起计算并断开连接，
-      # max-lifetime 必须显著小于该窗口，避免拿到已失效的连接。
-      max-lifetime: 240000        # 4 分钟
-      idle-timeout: 60000         # 1 分钟
-      keepalive-time: 120000      # 2 分钟发心跳保活
-      connection-timeout: 30000
-      validation-timeout: 5000
-      # Neon 计算挂起后首个连接会较慢，给足重试机会
-      initialization-fail-timeout: 60000
-
-  jpa:
-    hibernate:
-      # 首次启动建表；之后增量同步。生产环境建议改成 validate 并配合迁移脚本。
-      ddl-auto: update
-    show-sql: false
-    open-in-view: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: false
-
-  h2:
-    console:
-      enabled: false
-
-menuloop:
-  demo:
-    enabled: ${DEMO_SEED:true}
-
-logging:
-  level:
-    com.menuloop: INFO
-
 ---
 # ============================================================
 # prod：生产部署（Neon PostgreSQL）
 #
-# 与 neondb 的唯一区别：**不提供任何默认值**，
+# 与默认段的区别：**不提供任何默认值**，
 # 全部必须由部署平台的环境变量注入。缺任何一个都会启动失败，
 # 这是刻意的——生产环境不允许「悄悄用了开发用的默认凭据」。
 #
@@ -169,12 +135,3 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-
-  h2:
-    console:
-      enabled: false
-
-menuloop:
-  demo:
-    enabled: ${DEMO_SEED:true}
-

@@ -13,7 +13,7 @@
 | JDK | `C:\Users\15014\.jdks\temurin-17`（**必须是 17**，用 25 会报 `Unsupported class file major version 69`） |
 | Maven | 未在 PATH，用 wrapper 缓存路径（见下） |
 | 后端端口 | `8088`（可用 `PORT` 环境变量覆盖） |
-| 数据库 | 默认 H2 内存库；`prod` profile 用 Neon PostgreSQL |
+| 数据库 | 仅 Neon PostgreSQL（默认 / `neondb` / `prod`）；无本地 H2 连接方式，启动必须设 `DB_PASSWORD` |
 
 ### ⚠️ 关于 Maven 本地仓库（IDEA 报红必读）
 
@@ -70,6 +70,9 @@ Set-Location "C:\Users\15014\Desktop\menuloop"
 ### 启动后端
 
 ```powershell
+# 必须先设 Neon 密码（值从 Neon Console 或你自己的私密记录获取）
+$env:DB_PASSWORD = "npg_你的密码"
+
 # 方式一：Maven 直接跑（同样要跳过前端）
 & $mvn -s .m2-settings.xml -pl backend spring-boot:run -Dskip.npm=true -Dskip.installnodenpm=true
 
@@ -79,10 +82,12 @@ $cp = (Get-Content classpath.txt -Raw).Trim() + ";" + (Resolve-Path backend\targ
 & "C:\Users\15014\.jdks\temurin-17\bin\java.exe" -cp $cp com.menuloop.MenuLoopApplication
 ```
 
+默认启动连接 Neon PostgreSQL，**必须设置 `DB_PASSWORD` 环境变量**，否则报 SCRAM 认证错误（连接串/用户已有默认值，可用 `DATABASE_URL` / `DB_USER` 覆盖）。
+已无本地 H2 连接方式；后端单测仍用 H2 内存库隔离运行，不连 Neon。
+
 启动后：
 
 - 接口 `http://localhost:8088/api/health`
-- H2 控制台 `http://localhost:8088/h2-console`（JDBC URL：`jdbc:h2:mem:menuloop`，用户 `sa`，密码空）
 
 ### 启动前端
 
@@ -193,12 +198,16 @@ Set-Location "C:\Users\15014\Desktop\menuloop"      # 不要在 backend/ 里跑
 | 环境变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `PORT` | `8088` | 监听端口（云平台自动注入） |
+| `DB_PASSWORD` | **无** | Neon 密码，**必须设置**，否则 SCRAM 认证失败 |
+| `DATABASE_URL` | Neon pooler 连接串 | 可用环境变量覆盖 |
+| `DB_USER` | `neondb_owner` | 可用环境变量覆盖 |
 | `DEMO_SEED` | `true` | 启动时初始化演示数据（A07） |
 | `AI_ENABLED` | `false` | AI 能力总开关（P1，默认关闭保证演示稳定） |
-| `H2_CONSOLE` | `true` | H2 控制台，生产建议 `false` |
 | `MENULOOP_JWT_SECRET` | 空 | JWT 签名密钥（≥32 字节）。**未配置时每次启动生成随机密钥，重启后旧 token 失效** |
 
-生产：`java -jar app.jar --spring.profiles.active=prod`，并配置 `DATABASE_URL` / `DB_USER` / `DB_PASSWORD`。
+默认 / `neondb`：必须设 `DB_PASSWORD`，连接串/用户有默认值可用 `DATABASE_URL` / `DB_USER` 覆盖。
+生产：`java -jar app.jar --spring.profiles.active=prod`，并配置 `DATABASE_URL` / `DB_USER` / `DB_PASSWORD`（无默认值，缺失即启动失败）。
+无本地 H2 连接方式；测试仍用 H2 内存库隔离，不连 Neon。
 
 ## 契约
 
