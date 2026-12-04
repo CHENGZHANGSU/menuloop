@@ -691,6 +691,39 @@ export const t = {
     submitted: 'Thanks! Your feedback helps the next recommendation.',
     empty: 'No pending feedback.',
     onlyCompleted: 'Only completed meals can be rated.',
+
+    /* ---- UI10 /menu/feedback/:mealId (screens 52/53/126/127/128) ---- */
+
+    // The three rating cards from screen 52, verbatim. `enumLabels.rating`
+    // maps the server enum (LOVE / OKAY / NEVER) onto these strings so every
+    // screen uses the same copy.
+    makeItAgain: 'Make it again',
+    itWasOkay: 'It was okay',
+    skipItNextTime: 'Skip it next time',
+    howWasDinner: 'How was dinner?',
+    dinnerHint: 'Your feedback helps plan the next meal.',
+    cookedTonight: 'COOKED TONIGHT',
+    eatItAgain: 'Would you eat it again?',
+    noteOptional: 'Note (optional)',
+    notePlaceholder: 'Anything you would like to add?',
+    whatDidntWork: "What didn't work?",
+    saveFeedback: 'Save feedback',
+    savingFeedback: 'Saving feedback...',
+    updateFeedback: 'Save changes',
+    editedToast: 'Feedback updated.',
+    loadingTitle: 'Loading this meal...',
+    failedTitle: "Couldn't load this meal",
+    genericError: 'Something went wrong.',
+    backToMeals: 'Back to meals',
+    // 40930: a cancelled (or not-yet-completed) meal can never be rated.
+    // The heading is ours; the detail line below is the BACKEND message.
+    cannotRateTitle: "This meal can't be rated",
+    cannotRateHint: 'A meal can only be rated after it has been cooked.',
+    onlyCompletedDetail: 'A meal can only be rated after it has been cooked.',
+    unknownDish: 'Dish',
+    notFoundMessage: "That meal isn't available in this household.",
+    chooseOne: 'Choose how you felt before saving.',
+    reasonInfo: 'Reasons and notes are separate from allergy or dietary settings.',
   },
 
   family: {
@@ -770,6 +803,61 @@ export const t = {
     addTag: 'Add {label}',
     savePreferences: 'Save preferences',
     unsavedHint: 'Changes are only applied after you save.',
+
+    /* ---- UI12 /family/taste (screens 54-57, 129-131) ---- */
+
+    // Screen 54 - tabs and sections.
+    tabHousehold: 'Household',
+    tabMyFeedback: 'My feedback',
+    householdFavorites: 'Household favorites',
+    householdFavoritesEmpty: 'No household favorites yet.',
+    wouldMakeAgain: '{count} members would make it again',
+    wouldMakeAgainOne: '1 member would make it again',
+    takingABreak: 'Taking a break',
+    takingABreakEmpty: 'Nobody is taking a break right now.',
+    untilDate: 'Until {date}',
+    dietaryRestrictions: 'Dietary restrictions',
+    dietaryRestrictionsHint: 'Manage permanent allergies and ingredients to avoid.',
+    manageRestrictions: 'Manage restrictions',
+    disputedDishes: 'Mixed opinions',
+    disputedEmpty: 'No disputed dishes right now.',
+
+    // Screen 56/57/131 - personal history.
+    myFeedbackHeading: 'My feedback',
+    myFeedbackHint: 'Review and edit your past ratings.',
+    myFeedbackEmpty: 'No feedback yet. Rate a finished meal to start your taste memory.',
+    myFeedbackLoading: 'Loading your feedback...',
+    myFeedbackFailed: "Couldn't load your feedback",
+    editRating: 'Edit rating',
+    removeRating: 'Remove rating',
+    editPreference: 'Edit preference',
+    saveChanges: 'Save changes',
+    reasonLabel: 'Reason',
+    noReason: 'No reason given',
+    noteLabel: 'Note',
+    noNote: 'No additional notes',
+    ratedAt: 'Rated {date}',
+    deleteRatingTitle: 'Delete this rating?',
+    deleteRatingBody: 'Your rating for {name} will be removed from taste memory.',
+    deleteRatingInfo: 'The completed dinner still stays in meal history.',
+    keepRating: 'Keep rating',
+    removeRatingAction: 'Delete rating',
+    ratingRemoved: 'Rating removed.',
+    changesSaved: 'Changes saved.',
+    loadFailedGeneric: 'Something went wrong.',
+    retryHint: 'Check your connection and try again.',
+    favoritesCount: '{count} favorites',
+    oneFavorite: '1 favorite',
+    breakCount: '{count} on a break',
+    oneBreak: '1 on a break',
+    ratingCount: '{count} ratings',
+    oneRating: '1 rating',
+    ratingLabel: 'Rating',
+    eyebrow: 'Household',
+    tasteSubtitle: 'Past feedback shapes future suggestions.',
+    loadingTitle: 'Loading taste memory...',
+    failedTitle: "Couldn't load taste memory",
+    disputedBadge: 'Mixed',
   },
 
   error: {

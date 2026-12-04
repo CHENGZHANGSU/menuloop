@@ -376,29 +376,67 @@ const routes = [
     ok({ meal: { ...db.state.currentMenu.meals[0], assigneeId: 'u_02' } }),
   ),
 
-  /* ---------------- G · feedback ---------------- */
+  /* ---------------- G · feedback (contract 02 §G, v1.11.0) ---------------- */
   route('POST', /^\/feedback$/, ({ body }) => {
     const meal = db.state.currentMenu.meals.find((m) => m.id === body?.mealId)
     if (meal && meal.status === 'CANCELLED') {
       throw fail(40930, 'Feedback is only allowed for completed meals')
     }
-    const feedback = {
-      id: 'fb_mock_1',
-      rating: body?.rating || 'OKAY',
-      reason: body?.reason || null,
-    }
-    return ok({ feedback })
+    // POST is an upsert on (mealId, memberId, recipeId) — the mock holds one
+    // demo member, so re-submitting the same key returns the same row.
+    const recipe = db.state.recipes.find((r) => r.id === body?.recipeId)
+    const key = { mealId: body?.mealId, recipeId: body?.recipeId }
+    const existing = db.state.myFeedback.find(
+      (f) => f.mealId === key.mealId && f.recipeId === key.recipeId,
+    )
+    const at = db.isoOffset(0)
+    const feedback = existing
+      ? Object.assign(existing, {
+          rating: body?.rating || existing.rating,
+          reason: body?.reason ?? null,
+          note: body?.note ?? null,
+          updatedAt: at,
+        })
+      : {
+          feedbackId: `fb_mock_${db.state.myFeedback.length + 1}`,
+          familyId: db.DEMO_FAMILY_ID,
+          mealId: body?.mealId || null,
+          recipeId: body?.recipeId || null,
+          recipeName: recipe?.name || 'Unknown',
+          memberId: db.users.admin.id,
+          rating: body?.rating || 'OKAY',
+          reason: body?.reason ?? null,
+          note: body?.note ?? null,
+          at,
+          updatedAt: at,
+        }
+    if (!existing) db.state.myFeedback.unshift(feedback)
+    return ok({ feedback: { ...feedback } })
   }),
-  route('PUT', /^\/feedback\/([^/]+)$/, ({ body }) =>
-    ok({ feedback: { id: 'fb_mock_1', rating: body?.rating || 'OKAY', reason: body?.reason || null } }),
-  ),
+  route('PUT', /^\/feedback\/([^/]+)$/, ({ params, body }) => {
+    const feedback = db.state.myFeedback.find((f) => f.feedbackId === params[0])
+    if (!feedback) throw fail(40301, 'Forbidden: family data isolated')
+    if (body?.rating !== undefined) feedback.rating = body.rating
+    if (body?.reason !== undefined) feedback.reason = body.reason
+    if (body?.note !== undefined) feedback.note = body.note
+    feedback.updatedAt = db.isoOffset(0)
+    return ok({ feedback: { ...feedback } })
+  }),
+  route('DELETE', /^\/feedback\/([^/]+)$/, ({ params }) => {
+    const i = db.state.myFeedback.findIndex((f) => f.feedbackId === params[0])
+    if (i >= 0) db.state.myFeedback.splice(i, 1)
+    // Idempotent: a repeat DELETE still answers ok (contract G-a).
+    return ok({ ok: true })
+  }),
   route('GET', /^\/feedback\/member\/([^/]+)$/, () => ok({ items: db.state.myFeedback })),
   route('GET', /^\/feedback\/family\/preferences$/, () => ok(db.familyPreferences)),
   route('GET', /^\/feedback\/hints\/([^/]+)$/, () => ok(db.feedbackHints)),
   route('GET', /^\/feedback\/visualization$/, () =>
     ok({ members: db.state.members, recipes: db.state.recipes.slice(0, 4), matrix: [] }),
   ),
-  route('POST', /^\/ai\/taste-summary$/, () => ok({ summary: 'The family prefers mild, home-style dishes.' })),
+  route('POST', /^\/ai\/taste-summary$/, () =>
+    ok({ summary: 'The family prefers mild, home-style dishes.', source: 'RULES' }),
+  ),
 
   /* ---------------- H · stats ---------------- */
   route('GET', /^\/stats\/ingredient-utilization$/, () => ok(db.stats.ingredientUtilization)),

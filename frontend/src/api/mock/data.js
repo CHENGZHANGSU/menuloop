@@ -601,37 +601,70 @@ export const dashboard = {
   pendingVote: { decisionId: 'c_09', deadline: isoOffset(4), voted: false },
 }
 
-/** GET /api/feedback/member/{memberId} (contract 02 §G). */
+/**
+ * GET /api/feedback/member/{memberId} (contract 02 §G, v1.11.0).
+ * `feedbackId` is mandatory (v1.2 G1) — it is what makes PUT/DELETE reachable.
+ * `mealId`, `note` and `updatedAt` are part of the unified feedback shape.
+ */
 export const myFeedback = [
   {
+    feedbackId: 'fb_01',
+    mealId: 'm_01',
     recipeId: 'r_01',
     recipeName: 'Tomato Egg Stir-fry',
     rating: 'LOVE',
     reason: null,
+    note: 'Loved the lemon and basil.',
     at: isoOffset(-216),
+    updatedAt: isoOffset(-216),
   },
   {
+    feedbackId: 'fb_02',
+    mealId: 'm_02',
     recipeId: 'r_03',
     recipeName: 'Chicken Rice Bowl',
     rating: 'NEVER',
     reason: 'TIRED_OF_IT',
+    note: 'Had it too often.',
     at: isoOffset(-72),
+    updatedAt: isoOffset(-72),
   },
 ]
 
-/** GET /api/feedback/family/preferences */
+/**
+ * GET /api/feedback/family/preferences (contract 02 §G, v1.11.0 G-i).
+ * `takingABreak[].until` is a server date-only field — the client renders it
+ * verbatim and never computes a 14-day window (iron rule 4).
+ */
 export const familyPreferences = {
   commonLikes: [
     { recipeId: 'r_01', loveCount: 2 },
     { recipeId: 'r_06', loveCount: 1 },
   ],
   disputed: [{ recipeId: 'r_03', detail: '1 LOVE vs 1 NEVER' }],
+  takingABreak: [
+    {
+      recipeId: 'r_05',
+      recipeName: 'Kung Pao Chicken',
+      memberId: 'u_02',
+      memberName: 'Mia',
+      reason: 'TIRED_OF_IT',
+      until: dateOnly(14),
+    },
+  ],
 }
 
 /** GET /api/feedback/hints/{recipeId} */
 export const feedbackHints = {
   hints: [
-    { memberId: 'u_02', rating: 'NEVER', reason: 'TIRED_OF_IT', at: isoOffset(-72) },
+    {
+      memberId: 'u_02',
+      memberName: 'Mia',
+      rating: 'NEVER',
+      reason: 'TIRED_OF_IT',
+      note: 'Had it too often.',
+      at: isoOffset(-72),
+    },
   ],
 }
 
