@@ -22,6 +22,17 @@
 <template>
   <div class="settings-screen">
     <main class="settings-main">
+      <div class="toolbar">
+        <button type="button" class="circle" :aria-label="copy.back" @click="goBack">
+          <svg class="ph ph-arrow-left" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M20 12H5" />
+            <path d="M11 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <span class="toplabel page">{{ copy.title }}</span>
+        <span class="toolbar-spacer" aria-hidden="true"></span>
+      </div>
+
       <div class="heading">
         <h1>{{ copy.title }}</h1>
         <p>{{ copy.subtitle }}</p>
@@ -250,6 +261,7 @@ import { useFamilyStore } from '../stores/family.js'
 
 const copy = {
   ...t.settings,
+  back: t.common.back,
   cancel: t.common.cancel,
   save: t.common.save,
 }
@@ -260,6 +272,20 @@ const router = useRouter()
 
 const isAdmin = computed(() => auth.isAdmin)
 const isDemo = computed(() => familyStore.isDemoFamily || auth.user?.username === 'demo')
+
+/**
+ * Return to the page the user came from: the avatar on a normal screen, or
+ * /family when they used the Settings link there. `router.back()` handles both
+ * automatically; /family is the safe landing when Settings was deep-linked
+ * or opened in a fresh tab with no history.
+ */
+function goBack() {
+  if (typeof window !== 'undefined' && window.history.state?.back) {
+    router.back()
+    return
+  }
+  router.push('/family')
+}
 
 /* ---------------- household name ---------------- */
 
@@ -638,6 +664,47 @@ onBeforeUnmount(() => {
 .settings-screen :focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+/* 4. Toolbar — the back arrow returns to wherever Settings was opened from. */
+.settings-screen .toolbar {
+  height: var(--toolbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+}
+
+.settings-screen .toplabel {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.settings-screen .toolbar-spacer {
+  flex: none;
+  width: var(--tap-min);
+}
+
+.settings-screen .circle {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--white);
+  color: var(--ink);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.settings-screen .circle:hover {
+  background: var(--mint);
+}
+
+.settings-screen .circle .ph {
+  font-size: 18px;
 }
 
 .settings-screen .heading {
