@@ -1,0 +1,43 @@
+{
+  "id": 2,
+  "name": "ILMUcode : Jom Bina Hackathon",
+  "banner": "https://ytl-hackathon-prd-uploads.s3.ap-southeast-5.amazonaws.com/banner/20261113/121cbded-e8b2-48d9-8803-372049fb4aa9.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIA5KICQGRCF37GGREC%2F20261130%2Fap-southeast-5%2Fs3%2Faws4_request&X-Amz-Date=20261130T121506Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEM7%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaDmFwLXNvdXRoZWFzdC01IkYwRAIgT2yFBThCCRe5hddzlL2C63cG5XvCQ%2Fl3CGKp6rCYuwMCIHXz4wQ55qDO6%2BByrN532tzz%2BTfqUXBL%2FgOE7BSvK492KpYFCBwQABoMOTE1MzcwMTYxMjIwIgxxPKOCg1x14w9NA3Qq8wScQiVRTc3a5lz9x83I4y9%2B75u%2B12VeYjvnlj8RAwfXANbgTub7SPf06TlPhjmXD71v15Dl7z9cBLL7V108MxdiUHXpDKP2chhV9MZr7lsXMREbrKbguxrw6i67FBL15OA5LQGLotTIsSn9SWhd2XaaazF%2F8sJ27rhVvKq4Du6UN2BuhYRrgIZ8ZN5h7hiBByN%2FQ%2BX1UkCZmetpKi0fYVd%2BT2edmtmEGNRyxpDdb7xQfvsN90BjoIpz1nM3DgMcWNhymBfjhnNDmnGTSpm35ezxegW2WeIIMFDYgMERTu65yzPmVTzBBXb8Jnw%2FP%2BNE95EqcK57Fa08Tqkyq3BZYopZdAiQveL8Rbutb8t9YbreVqhSVNAle7S9xOv2yxJOvASkssR6pnBFRFWJ9DS74b6fMEj%2Bsm5CiJw9Kb7T9XgoIQSM4x7nfyl5eBELY2aRGs4coSNlLXs%2BpdrqOQ7e0yvPnfP9gxQHdMqZBlgD6M%2BRVZsmx6P8ZMSE6lBerDRYwDhemQy8gIk%2BeeiFo7PwbYqpwOfYVowcgGCiWleJk%2B%2BE3J5STvxMBUW5j6UXX7XMqMqPISIWUGJ995o9MKFSbyMh77JyCt%2B6zwoJ3Xw%2F90N4SuKX%2Bdh%2FycwxTNJ1A8DDuBpWyxeVuD%2FvtJW0n1YQeESIOA0pEbPfITo4gkHq7eUXXnl7t7r8gr05iyozriR0G3vEyfqVeXXUufGPi8sWYZk7Hx8qdXQf6%2BhMGw2X9OWDBbIB5kLOaVJRa9kyhITM8XRS%2B4g4JcGoirp5QiTr4akml7RgO7iDoI6QIX4sAxzyhGxAoBWgOIoZjspNCYqd1a1MBgww%2FLi12AY6mgHilhLZl3%2BroEyu2TzN%2F03itDC9wJMbH1vACyteIcSgwSEfm4Be5CS4rMPca5dkV9K00gFd4qq2ywqbUGexc%2BP1Fq9Lk5gljGaEvBRO%2BVcmMDxBnoE1FcmDhU%2Bhev7tOxgm%2FdhWLX6eQ%2Bw8bG9THI1dkelGhcgi0N53pqkKGEwvz1hTzmWrkwqi%2F%2FzZTo7F3%2B5QFS0AJcAvOvoA&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=da5edddc7cc4a8ba1bb9e3be934773038b39d4e54c71f00c92ac20b196cbbf77",
+  "termsUrl": "https://ytl-hackathon-prd-uploads.s3.ap-southeast-5.amazonaws.com/banner/20261116/fe6f69db-f3c4-43ea-ba66-cda06090a76b.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIA5KICQGRCF37GGREC%2F20261130%2Fap-southeast-5%2Fs3%2Faws4_request&X-Amz-Date=20261130T121506Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEM7%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaDmFwLXNvdXRoZWFzdC01IkYwRAIgT2yFBThCCRe5hddzlL2C63cG5XvCQ%2Fl3CGKp6rCYuwMCIHXz4wQ55qDO6%2BByrN532tzz%2BTfqUXBL%2FgOE7BSvK492KpYFCBwQABoMOTE1MzcwMTYxMjIwIgxxPKOCg1x14w9NA3Qq8wScQiVRTc3a5lz9x83I4y9%2B75u%2B12VeYjvnlj8RAwfXANbgTub7SPf06TlPhjmXD71v15Dl7z9cBLL7V108MxdiUHXpDKP2chhV9MZr7lsXMREbrKbguxrw6i67FBL15OA5LQGLotTIsSn9SWhd2XaaazF%2F8sJ27rhVvKq4Du6UN2BuhYRrgIZ8ZN5h7hiBByN%2FQ%2BX1UkCZmetpKi0fYVd%2BT2edmtmEGNRyxpDdb7xQfvsN90BjoIpz1nM3DgMcWNhymBfjhnNDmnGTSpm35ezxegW2WeIIMFDYgMERTu65yzPmVTzBBXb8Jnw%2FP%2BNE95EqcK57Fa08Tqkyq3BZYopZdAiQveL8Rbutb8t9YbreVqhSVNAle7S9xOv2yxJOvASkssR6pnBFRFWJ9DS74b6fMEj%2Bsm5CiJw9Kb7T9XgoIQSM4x7nfyl5eBELY2aRGs4coSNlLXs%2BpdrqOQ7e0yvPnfP9gxQHdMqZBlgD6M%2BRVZsmx6P8ZMSE6lBerDRYwDhemQy8gIk%2BeeiFo7PwbYqpwOfYVowcgGCiWleJk%2B%2BE3J5STvxMBUW5j6UXX7XMqMqPISIWUGJ995o9MKFSbyMh77JyCt%2B6zwoJ3Xw%2F90N4SuKX%2Bdh%2FycwxTNJ1A8DDuBpWyxeVuD%2FvtJW0n1YQeESIOA0pEbPfITo4gkHq7eUXXnl7t7r8gr05iyozriR0G3vEyfqVeXXUufGPi8sWYZk7Hx8qdXQf6%2BhMGw2X9OWDBbIB5kLOaVJRa9kyhITM8XRS%2B4g4JcGoirp5QiTr4akml7RgO7iDoI6QIX4sAxzyhGxAoBWgOIoZjspNCYqd1a1MBgww%2FLi12AY6mgHilhLZl3%2BroEyu2TzN%2F03itDC9wJMbH1vACyteIcSgwSEfm4Be5CS4rMPca5dkV9K00gFd4qq2ywqbUGexc%2BP1Fq9Lk5gljGaEvBRO%2BVcmMDxBnoE1FcmDhU%2Bhev7tOxgm%2FdhWLX6eQ%2Bw8bG9THI1dkelGhcgi0N53pqkKGEwvz1hTzmWrkwqi%2F%2FzZTo7F3%2B5QFS0AJcAvOvoA&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=81eb62c06ce8957a2efec6fd99e9b418e3fe45773952bdcdbf0e2eaac2994f73",
+  "maxTeamSize": 0,
+  "tagline": "Build Something Useful for Someone You Know",
+  "description": "Ideas are easy. Show us what you built.\n\nILMUcode: Jom Bina is a one-week build challenge for university students across Malaysia. The brief is simple:\n\nShip a working product in 1 week, for someone you actually know.\n\nYour mum’s kuih orders, lost in the family group chat. The futsal group’s bookings, stuck in a spreadsheet nobody updates. Your uncle’s sundry shop, never sure what’s running low. Pick someone real, build the fix, get them using it and put it live.\n\nYou don’t need a big idea or a perfect pitch. You need something that works, and one real person who used it.\n\nEvery registered builder gets free access to ILMUcode, Malaysia’s own AI coding platform, so cost is never what stops you from building.\n\n13–17 Nov -> Early access for students from partner universities\n\n18 Nov -> Registration opens to all university students\n\n25 Nov -> Registration closes at the end of the day\n\n26–30 Nov -> Onboarding: get your ILMUcode access and set up\n\n1 Dec -> Build week starts 🚀\n\n8 Dec, 12pm -> Submissions due\n\n9–14 Dec -> Judging\n\n15 Dec -> Top 10 announced\n\nJanuary 2027 -> Finals day: the top 10 demo live and winners are crowned\n\nWho can join\n- Teams of 1–4; solo builders are welcome\n- All team members must be from the same university and register with their student email\n- Each person can join only one team\n\n⚠️ Creating a team? Make sure every teammate has signed up on the hackathon.ilmu.ai site. You can only add people who are already registered.\n\nWhat to submit by 8 Dec, 12pm\n- A live link to your working product\n- Your GitHub repo, with commits made between 1 and 7 Dec\n- A 2-minute demo video\n- One line on who it’s for, plus proof they used it (a screenshot, quote or photo)\n\n📩 We’ll email you the onboarding link and your invite to our Discord community closer to the date. Keep an eye on your student inbox!",
+  "format": [
+    "",
+    "Offline and Online",
+    ""
+  ],
+  "tracks": [
+    "ILMUcode"
+  ],
+  "awards": "🏆 Top 3\n\n🥇 1st place: RM1,000 cash + RM10,000 in ILMUcode credits + a guaranteed internship at YTL AI Labs\n\n🥈 2nd place: RM500 cash + RM5,000 in ILMUcode credits \n\n🥉 3rd place: RM300 cash + RM3,000 in ILMUcode credits\n\n⭐ 4th–10th place\nRM100 cash + RM1,000 in ILMUcode credits each",
+  "judges": "YTL AI Labs",
+  "partners": "UCSI, UMT, UniMas, IIUM, UPNM, UITM, UMS, USIM, UM",
+  "registrationStartAt": "2026-11-13T04:00:00Z",
+  "registrationEndAt": "2026-11-27T14:00:00Z",
+  "buildingStartAt": "2026-11-30T16:00:00Z",
+  "buildingEndAt": "2026-12-08T04:00:00Z",
+  "submissionStartAt": "2026-12-01T15:00:00Z",
+  "submissionEndAt": "2026-12-08T04:00:00Z",
+  "judgingStartAt": "2026-12-09T02:00:00Z",
+  "judgingEndAt": "2026-12-14T14:00:00Z",
+  "resultsAt": "2026-12-15T09:00:00Z",
+  "contact": "hackathon@ytlailabs.com",
+  "schoolCode": "YTL AI Labs",
+  "visibility": "public",
+  "status": "open",
+  "auditStatus": "approved",
+  "phase": "registration",
+  "submissionOpen": true,
+  "registrationOpen": false,
+  "registered": false,
+  "isLeader": false,
+  "submitted": false,
+  "workId": null,
+  "isCohost": false,
+  "cohosts": null
+}

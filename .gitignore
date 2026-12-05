@@ -5,8 +5,16 @@ dist/
 *.iml
 .DS_Store
 dsh-gdrive-mcp/
-hackathon background/
 .memsearch/
+
+# 需求文档与契约（hackathon background/）现在【入库】——它们是
+# 「代码 → contracts → 需求」可追溯链的一环，评委 clone 后要能读到。
+# AGENTS.md 里说明的分工与冲突仲裁规则也在这个目录。
+#
+# 唯一例外是 1.96 MB 的单文件原型，它由 149 屏 HTML + 内联字体/图片 base64 组成：
+# 体积是其余全部文档的 3 倍，且可随时从赛事方重新获取。设计基准已固化为
+# contracts/12（尺寸、断点、组件清单全部逐条抄录），所以不入库不损失信息。
+hackathon background/项目需求/前端设计/MenuLoop.html
 
 # 工作区本地 Maven 仓库与构建辅助文件
 # 原因：C:\Users\15014\.m2\repository\.locks 无写权限，构建必须把 localRepository
