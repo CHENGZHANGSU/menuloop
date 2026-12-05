@@ -31,6 +31,7 @@ import ShoppingView from '../views/ShoppingView.vue'
 import FeedbackView from '../views/FeedbackView.vue'
 import TasteMemoryView from '../views/TasteMemoryView.vue'
 import DietaryPreferencesView from '../views/DietaryPreferencesView.vue'
+import SettingsView from '../views/SettingsView.vue'
 import StatsView from '../views/StatsView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
@@ -133,6 +134,12 @@ export const routes = [
     name: 'stats',
     component: StatsView, // UI13: data overview (module H, H01-H03)
     meta: { layout: 'main', ui: 'UI13' },
+  },
+  {
+    path: '/settings',
+    name: 'settings',
+    component: SettingsView, // UI14: household name / account / avatar / password
+    meta: { layout: 'main', ui: 'UI14' },
   },
 
   // Unknown paths fall back to home rather than rendering nothing.

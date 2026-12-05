@@ -362,6 +362,7 @@ public class AuthService {
                 user.getUsername(),
                 user.getNickname(),
                 user.getEmail(),
+                user.getAvatarUrl(),
                 user.getFamilyId(),
                 user.getRole() == null ? null : user.getRole().name(),
                 user.getCreatedAt()

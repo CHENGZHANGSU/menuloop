@@ -381,6 +381,26 @@
   color: var(--avatar-3-ink);
 }
 
+/* Avatar is a link to /settings (2026-12). Keep the 33px glyph but expand the
+   hit area to the 44px touch floor without moving the toolbar layout. */
+.app-shell-root .avatar-link {
+  position: relative;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+.app-shell-root .avatar-link::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.app-shell-root .avatar-link img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* ------------------------------------------------------------------ *
  * 7. Text link - prototype `.text-link`
  *

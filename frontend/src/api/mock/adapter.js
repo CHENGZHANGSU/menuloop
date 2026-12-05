@@ -109,6 +109,22 @@ const routes = [
     db.state.preferences = { ...db.state.preferences, ...(body || {}) }
     return ok({ preferences: db.state.preferences })
   }),
+
+  /* ---------------- Settings (2026-12) ---------------- */
+  route('PUT', /^\/settings\/family-name$/, ({ body }) => {
+    db.state.family.name = String(body?.name || db.state.family.name)
+    return ok({ family: db.state.family })
+  }),
+  route('PUT', /^\/settings\/username$/, ({ body }) => {
+    const next = String(body?.username || '').trim()
+    if (!/^[A-Za-z0-9_]{3,32}$/.test(next)) throw fail(40010, 'Username must be 3-32 letters, digits or underscore')
+    db.state.users.admin.username = next
+    return ok({ user: db.state.users.admin })
+  }),
+  route('PUT', /^\/settings\/avatar$/, ({ body }) => {
+    db.state.users.admin.avatarUrl = body?.avatarUrl ?? null
+    return ok({ user: db.state.users.admin })
+  }),
   route('POST', /^\/demo\/reset$/, () => ok({ ok: true })),
 
   /* ---------------- B · home ---------------- */

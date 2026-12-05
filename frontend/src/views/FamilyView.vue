@@ -268,6 +268,27 @@
             </svg>
           </span>
         </RouterLink>
+
+        <RouterLink class="lineitem linkrow" to="/settings">
+          <div class="left">
+            <span class="iconbox" aria-hidden="true">
+              <svg class="ph ph-gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="3.2" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.1 2.1-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-3v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L6.5 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H5v-3h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L6.5 7l2.1-2.1.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3h3v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.7 6.4l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1H22v3h-.1a1.7 1.7 0 0 0-1.5 1z" />
+              </svg>
+            </span>
+            <div class="member-id">
+              <h3>{{ copy.settingsRow }}</h3>
+              <p class="sub">{{ copy.settingsRowHint }}</p>
+            </div>
+          </div>
+          <span class="rowlink">
+            {{ copy.openAction }}
+            <svg class="ph ph-caret-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="m9 5 7 7-7 7" />
+            </svg>
+          </span>
+        </RouterLink>
       </div>
 
       <!-- ================================================================== *

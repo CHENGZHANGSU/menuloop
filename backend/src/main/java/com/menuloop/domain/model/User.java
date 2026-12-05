@@ -75,6 +75,13 @@ public class User extends BaseEntity {
     @Column(name = "email", length = 128)
     private String email;
 
+    /**
+     * 头像 data URL（压缩后的 JPEG/PNG，约 256px / ≤200KB），可空。
+     * 不存文件、不依赖对象存储：随数据库备份，部署不丢。
+     */
+    @Column(name = "avatar_url", length = 300000)
+    private String avatarUrl;
+
     /** 所属家庭；未加入时为 null。跨家庭隔离的强制过滤键。 */
     @Column(name = "family_id", length = 40)
     private String familyId;
@@ -156,6 +163,14 @@ public class User extends BaseEntity {
         }
         String normalized = email.trim().toLowerCase(Locale.ROOT);
         this.email = normalized.isEmpty() ? null : normalized;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
     }
 
     public String getFamilyId() {

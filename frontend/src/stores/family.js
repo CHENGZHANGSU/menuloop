@@ -222,6 +222,15 @@ export const useFamilyStore = defineStore('family', () => {
     preferences.value = null
   }
 
+  /**
+   * Patch the in-memory family from a settings write (e.g. rename), avoiding a
+   * full /families/current round-trip.
+   * @param {object|null} next
+   */
+  function patchFamily(next) {
+    if (next) family.value = { ...(family.value || {}), ...next }
+  }
+
   return {
     // state
     family,
@@ -245,6 +254,7 @@ export const useFamilyStore = defineStore('family', () => {
     savePreferences,
     resetDemo,
     reset,
+    patchFamily,
   }
 })
 

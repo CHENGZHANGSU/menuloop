@@ -16,6 +16,7 @@ public record UserView(
         String username,
         String nickname,
         String email,
+        String avatarUrl,
         String familyId,
         String role,
         OffsetDateTime createdAt

@@ -89,9 +89,16 @@
 
           <span class="toplabel page">{{ pageLabel }}</span>
 
-          <span class="avatar" :class="avatarTone" :title="displayName" aria-hidden="true">
-            {{ initial }}
-          </span>
+          <RouterLink
+            class="avatar avatar-link"
+            :class="avatarTone"
+            :title="copy.settingsLink"
+            :aria-label="copy.settingsLink"
+            to="/settings"
+          >
+            <img v-if="avatarUrl" :src="avatarUrl" :alt="displayName" />
+            <template v-else>{{ initial }}</template>
+          </RouterLink>
         </header>
 
         <main id="main">
@@ -198,6 +205,7 @@ const pageLabel = computed(() => {
     taste: t.family.tasteTitle,
     dietary: t.family.dietaryHeading,
     stats: t.family.statsTitle,
+    settings: t.settings.title,
   }
   const named = byName[String(route.name ?? '')]
   if (named) return named
@@ -208,6 +216,9 @@ const pageLabel = computed(() => {
 /* ---------------- identity ---------------- */
 
 const displayName = computed(() => auth.displayName || '')
+
+/** Uploaded avatar (data URL) falls back to the deterministic initial. */
+const avatarUrl = computed(() => auth.user?.avatarUrl || '')
 
 const initial = computed(() => {
   const name = displayName.value.trim()

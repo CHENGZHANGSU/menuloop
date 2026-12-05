@@ -317,6 +317,7 @@ public class FamilyService {
     private static com.menuloop.dto.UserView buildUserView(User user) {
         return new com.menuloop.dto.UserView(
                 user.getId(), user.getUsername(), user.getNickname(), user.getEmail(),
+                user.getAvatarUrl(),
                 user.getFamilyId(), user.getRole() == null ? null : user.getRole().name(),
                 user.getCreatedAt());
     }

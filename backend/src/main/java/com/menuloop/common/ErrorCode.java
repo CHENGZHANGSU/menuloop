@@ -20,6 +20,8 @@ public enum ErrorCode {
     INVALID_DEADLINE(40007, 400, "Invalid deadline"),
     RESET_PASSWORD_SAME_AS_OLD(40008, 400, "New password must be different from the current password"),
     INVALID_RESET_CODE(40009, 400, "Verification code is invalid or expired"),
+    INVALID_USERNAME(40010, 400, "Username must be 3-32 letters, digits or underscore"),
+    INVALID_AVATAR(40011, 400, "Avatar must be a JPG or PNG data URL under 200 KB"),
 
     // ---------- 401 认证 ----------
     AUTHENTICATION_REQUIRED(40101, 401, "Authentication required"),
@@ -41,6 +43,7 @@ public enum ErrorCode {
     NO_VALID_CANDIDATES(40904, 409, "No valid candidates"),
     INSUFFICIENT_STOCK(40905, 409, "Insufficient stock"),
     ALREADY_IN_FAMILY(40910, 409, "You already belong to a family"),
+    USERNAME_TAKEN(40913, 409, "This username is already taken"),
     ACTIVE_CYCLE_EXISTS(40911, 409, "Family already has an active cycle"),
     INVITE_CODE_CONFLICT(40912, 409, "This invite code already exists"),
     LAST_ADMIN(40920, 409, "Cannot remove the only admin"),
