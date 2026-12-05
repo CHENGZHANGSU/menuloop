@@ -244,6 +244,7 @@ public class RecipeService {
                 recipe.getName(),
                 recipe.getImageUrl(),
                 recipe.getDescription(),
+                recipe.getCookingMinutes(),
                 List.copyOf(recipe.getTags()),
                 lines);
     }

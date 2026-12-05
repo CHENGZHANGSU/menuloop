@@ -52,7 +52,7 @@ class RecommendationHttpIntegrationTest {
         assertThat(data.get("items").isArray()).isTrue();
         assertThat(data.get("items")).isNotEmpty();
         for (JsonNode item : data.get("items")) {
-            for (String field : List.of("id", "name", "imageUrl", "description", "tags", "ingredients")) {
+            for (String field : List.of("id", "name", "imageUrl", "description", "cookingMinutes", "tags", "ingredients")) {
                 assertThat(item.has(field)).as("Recipe 必须含字段 %s", field).isTrue();
             }
             assertThat(item.get("ingredients").isArray()).isTrue();
@@ -97,8 +97,8 @@ class RecommendationHttpIntegrationTest {
         assertThat(created.at("/code").asInt()).isZero();
         JsonNode recipe = created.get("data").get("recipe");
         assertThat(recipe.get("name").asText()).isEqualTo(name);
-        // DTO 没有 imageUrl/cookingMinutes 字段（契约 01 §2.5 RecipeView 不含它们），
-        // 但数据库中必须已持久化，通过 PUT 回显 cookingMinutes 对 QUICK 加权生效
+        // v2026-12：RecipeView 现在输出 cookingMinutes（周视图菜品卡需要 "25 min"）。
+        assertThat(recipe.get("cookingMinutes").asInt()).isEqualTo(12);
         assertThat(recipe.get("ingredients").get(0).get("quantity").asText()).isEqualTo("2");
     }
 

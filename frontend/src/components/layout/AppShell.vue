@@ -202,6 +202,8 @@ const pageLabel = computed(() => {
     result: t.result.title,
     menuDetail: t.menu.title,
     feedback: t.feedback.title,
+    menuWeek: t.week.title,
+    dishLibrary: t.week.libraryTitle,
     taste: t.family.tasteTitle,
     dietary: t.family.dietaryHeading,
     stats: t.family.statsTitle,

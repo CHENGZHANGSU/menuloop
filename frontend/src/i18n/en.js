@@ -948,6 +948,31 @@ export const t = {
     },
   },
 
+  /* ---- UI05-rework: "This week" landing + dish library (2026-12) ---- */
+  week: {
+    title: 'This week',
+    scheduleTitle: '{date} meal schedule',
+    planMeal: 'Plan a meal',
+    daysLabel: 'Days of this week',
+    loading: 'Loading...',
+    libraryTitle: 'Dish library',
+    browse: 'Browse',
+    searchPlaceholder: 'Search dishes',
+    dishesEmpty: 'No dishes found.',
+    view: 'View',
+    hide: 'Hide',
+    noMeal: 'No meal planned',
+    vote: 'Vote',
+    dish: 'Dish',
+    plan: 'Plan',
+    familyVote: 'Family vote',
+    subtitle: 'Every dish your household can cook, family and preset.',
+    librarySubtitle: 'Every dish your household can cook, family and preset.',
+    ingredients: 'Ingredients',
+    noIngredients: 'No ingredients recorded for this dish.',
+    more: 'Showing {shown} of {total} dishes. Refine your search to see more.',
+  },
+
   /* ---- UI14 /settings (2026-12) ---- */
   settings: {
     title: 'Settings',

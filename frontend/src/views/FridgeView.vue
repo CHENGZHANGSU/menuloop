@@ -204,7 +204,7 @@
                     <p class="sub">{{ copy.useSoonHint }}</p>
                   </div>
                 </div>
-                <RouterLink class="text-link" to="/menu/recommend">
+                <RouterLink class="text-link" to="/menu/plan">
                   {{ copy.findMeals }}
                   <AppIcon name="caret-right" />
                 </RouterLink>
@@ -422,7 +422,7 @@
           </template>
 
           <div class="actions">
-            <RouterLink class="action full" to="/menu/recommend">
+            <RouterLink class="action full" to="/menu/plan">
               <svg class="ph ph-sparkle" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
               </svg>

@@ -16,6 +16,7 @@ public record RecipeView(
         String name,
         String imageUrl,
         String description,
+        Integer cookingMinutes,
         List<String> tags,
         List<IngredientLine> ingredients) {
 

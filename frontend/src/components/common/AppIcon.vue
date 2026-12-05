@@ -102,6 +102,20 @@ const ICONS = Object.freeze({
     'M4.5 19.5c0-8 5.5-13 15-13 0 9-4.6 14-11.4 14-1.5 0-3.6-.4-3.6-1z',
     'M4.5 19.5C8 16 12 13.4 16 12',
   ],
+  // WeekView meal rows + dish search (2026-12). Sunrise/sun/moon mirror the
+  // screenshot's breakfast/lunch/dinner glyphs; the search icon needs a
+  // separated lens circle and handle so it cannot read as a clock.
+  moon: ['M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z'],
+  'magnifying-glass': ['M15.8 15.8 21 21', 'M10.8 3.6a7.2 7.2 0 1 0 0 14.4 7.2 7.2 0 0 0 0-14.4z'],
+  sun: [
+    'M12 6.8a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4z',
+    'M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4',
+  ],
+  sunrise: [
+    'M12 9.4a4.4 4.4 0 0 0-4.4 4.4h8.8A4.4 4.4 0 0 0 12 9.4z',
+    'M3.6 17h16.8',
+    'M12 3.4v2.6M6.2 6l1.8 1.8M17.8 6 16 7.8',
+  ],
   plant: [
     'M12 21v-6.5',
     'M12 14.5c-3.6 0-6-2.1-6-5.3 3.6 0 6 2.1 6 5.3z',

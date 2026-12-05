@@ -1,6 +1,8 @@
 package com.menuloop.execution;
 
+import com.menuloop.common.ApiException;
 import com.menuloop.common.ApiResponse;
+import com.menuloop.common.ErrorCode;
 import com.menuloop.execution.dto.ExecutionRequests;
 import com.menuloop.execution.dto.ExecutionViews;
 import com.menuloop.security.CurrentUserContext;
@@ -84,6 +86,29 @@ public class MenuController {
             @RequestParam(defaultValue = "20") int size) {
         String familyId = CurrentUserContext.requireFamilyId();
         return ApiResponse.ok(menuQueryService.history(familyId, normalizePage(page), normalizeSize(size)));
+    }
+
+    /**
+     * 周视图（2026-12，Meals 落地页 "This week"）→ {@code WeekView}。
+     *
+     * <p>{@code startDate} 缺省 = 今天；恒返回 7 天 × 3 餐，空槽 {@code menu=null}。
+     * {@code voting} 只在该行菜单来源周期处于进行中投票时非空。
+     */
+    @GetMapping("/menus/week")
+    public ApiResponse<ExecutionViews.WeekView> week(
+            @RequestParam(name = "startDate", required = false) String startDate) {
+        String familyId = CurrentUserContext.requireFamilyId();
+        String userId = CurrentUserContext.requireUserId();
+        java.time.LocalDate start = null;
+        if (startDate != null && !startDate.isBlank()) {
+            try {
+                start = java.time.LocalDate.parse(startDate.trim());
+            } catch (java.time.format.DateTimeParseException ex) {
+                throw new ApiException(ErrorCode.INVALID_PARAMETERS,
+                        "startDate must be an ISO date (yyyy-MM-dd)");
+            }
+        }
+        return ApiResponse.ok(menuQueryService.week(familyId, start, userId));
     }
 
     // ==================================================================

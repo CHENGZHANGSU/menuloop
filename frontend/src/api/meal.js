@@ -158,4 +158,18 @@ export function claim(mealId) {
   return request.post(`/tasks/${encodeURIComponent(mealId)}/claim`)
 }
 
-export default { current, getMenu, complete, cancel, history, claim }
+/**
+ * GET /api/menus/week?startDate=YYYY-MM-DD (2026-12, "This week" landing page).
+ * Always returns 7 days × 3 meals (BREAKFAST/LUNCH/DINNER, fixed order); a slot
+ * with no confirmed menu has `menu: null` → the UI shows "No meal planned".
+ * `voting` is non-null only when the slot's menu comes from a cycle that is
+ * currently open for voting — that row's arrow links to /menu/vote/:id.
+ *
+ * @param {{ startDate?: string }} [params] startDate omitted = today
+ * @returns {Promise<{ startDate: string, endDate: string, days: Array<{ date: string, meals: Array<{ mealType: string, menu: object|null, voting: { decisionId: string, deadline: string, voted: boolean }|null }> }> }>}
+ */
+export function week(params = {}) {
+  return request.get('/menus/week', { params })
+}
+
+export default { current, getMenu, complete, cancel, history, claim, week }

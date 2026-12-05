@@ -1,5 +1,8 @@
 <!--
-  UI05 - Dinner ideas / smart recommendation (route `/menu/recommend`, requirements D01-D10).
+  UI05 - Dinner ideas / smart recommendation (route `/menu/plan` since 2026-12;
+  previously the Meals tab landing page `/menu/recommend`, requirements D01-D10).
+  The tab landing page is now WeekView ("This week"); this flow is reached via
+  "Plan a meal >" on the week view and empty meal rows' "Plan >" arrows.
 
   VISUAL SOURCES
     Screen 30  Inventory-based dinner ideas ... heading, info hint, candidate cards, footer

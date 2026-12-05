@@ -6,6 +6,7 @@ import com.menuloop.execution.ExecutionCalcEngine;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
@@ -74,6 +75,38 @@ public final class ExecutionViews {
 
     /** {@code GET /api/menus/history}（契约 {@code 02} §F b3 补齐的分页体）。 */
     public record MenuPage(List<MenuView> items, int page, int size, long total) {
+    }
+
+    /**
+     * 周视图（2026-12 新增，Meals 落地页 "This week"）。
+     *
+     * <p>{@code days[]} 恒为 7 项（不足补 null），每天恒为 3 行
+     * （BREAKFAST / LUNCH / DINNER，顺序固定）；无菜单的行 {@code menu} 为 {@code null}，
+     * 前端据此显示 "No meal planned"。
+     *
+     * @param days      7 天，按日期升序
+     * @param startDate 起始日期（含）
+     * @param endDate   结束日期（含，= start+6）
+     */
+    public record WeekView(LocalDate startDate, LocalDate endDate, List<WeekDay> days) {
+
+        /** 一天的三餐行。 */
+        public record WeekDay(LocalDate date, List<WeekMeal> meals) {
+        }
+
+        /**
+         * 一餐行。有已确认菜单时 {@code menu != null}；
+         * {@code voting} 是该菜单关联周期处于进行中投票时的入口信息，否则为 {@code null}。
+         */
+        public record WeekMeal(MealType mealType, MenuView menu, VotingInfo voting) {
+        }
+
+        /**
+         * "Vote >" 箭头的目标。{@code deadline} 与 {@code voted} 语义与首页
+         * B-b / PendingVote 相同：倒计时只信服务器时间，{@code voted} 是调用者的状态。
+         */
+        public record VotingInfo(String decisionId, OffsetDateTime deadline, boolean voted) {
+        }
     }
 
     /**

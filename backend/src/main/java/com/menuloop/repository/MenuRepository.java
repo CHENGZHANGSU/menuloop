@@ -23,5 +23,9 @@ public interface MenuRepository extends JpaRepository<Menu, String> {
 
     Page<Menu> findByFamilyIdOrderByTargetDateDesc(String familyId, Pageable pageable);
 
+    /** 周视图（2026-12）：家庭在某日期范围内的全部菜单（含每一天每餐型一条）。 */
+    List<Menu> findByFamilyIdAndTargetDateBetween(
+            String familyId, java.time.LocalDate start, java.time.LocalDate end);
+
     void deleteByFamilyId(String familyId);
 }

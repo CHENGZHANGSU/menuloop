@@ -119,7 +119,7 @@
           <p class="sub">{{ copy.emptyHint }}</p>
         </div>
         <div class="actions">
-          <RouterLink class="action" to="/menu/recommend">
+          <RouterLink class="action" to="/menu/plan">
             <AppIcon name="arrow-right" />
             {{ copy.planMeal }}
           </RouterLink>

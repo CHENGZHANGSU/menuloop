@@ -24,6 +24,8 @@ import FamilySetupView from '../views/FamilySetupView.vue'
 import FamilyView from '../views/FamilyView.vue'
 import FridgeView from '../views/FridgeView.vue'
 import RecommendView from '../views/RecommendView.vue'
+import WeekView from '../views/WeekView.vue'
+import DishLibraryView from '../views/DishLibraryView.vue'
 import VoteView from '../views/VoteView.vue'
 import ResultView from '../views/ResultView.vue'
 import MenuDetailView from '../views/MenuDetailView.vue'
@@ -76,9 +78,26 @@ export const routes = [
     meta: { layout: 'main', ui: 'UI04', adminEdit: true },
   },
   {
+    // Meals tab landing page (2026-12): the "This week" schedule + dish library.
+    // The tab path is unchanged so AppShell's highlight rule keeps working.
     path: '/menu/recommend',
+    name: 'menuWeek',
+    component: WeekView,
+    meta: { layout: 'main', ui: 'UI05' },
+  },
+  {
+    // D01-D10 recommendation flow moved here from the tab landing page;
+    // reached via "Plan a meal >" and empty meal rows' "Plan >".
+    path: '/menu/plan',
     name: 'recommend',
-    component: RecommendView, // UI05: candidates & reasons
+    component: RecommendView,
+    meta: { layout: 'main', ui: 'UI05' },
+  },
+  {
+    // Full dish library behind "Browse >" on the week view.
+    path: '/menu/library',
+    name: 'dishLibrary',
+    component: DishLibraryView,
     meta: { layout: 'main', ui: 'UI05' },
   },
   {

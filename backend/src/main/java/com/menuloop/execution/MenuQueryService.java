@@ -2,18 +2,22 @@ package com.menuloop.execution;
 
 import com.menuloop.common.ApiException;
 import com.menuloop.common.ErrorCode;
+import com.menuloop.domain.enums.CycleStatus;
 import com.menuloop.domain.enums.MealStatus;
 import com.menuloop.domain.enums.MealType;
 import com.menuloop.domain.enums.Unit;
 import com.menuloop.domain.model.Ingredient;
 import com.menuloop.domain.model.Meal;
 import com.menuloop.domain.model.Menu;
+import com.menuloop.domain.model.MenuCycle;
 import com.menuloop.domain.model.Recipe;
 import com.menuloop.domain.model.RecipeIngredient;
 import com.menuloop.execution.dto.ExecutionViews;
 import com.menuloop.repository.IngredientRepository;
+import com.menuloop.repository.MenuCycleRepository;
 import com.menuloop.repository.MenuRepository;
 import com.menuloop.repository.RecipeRepository;
+import com.menuloop.repository.VoteRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -61,10 +65,14 @@ public class MenuQueryService {
 
     public MenuQueryService(MenuRepository menuRepository,
                             RecipeRepository recipeRepository,
-                            IngredientRepository ingredientRepository) {
+                            IngredientRepository ingredientRepository,
+                            MenuCycleRepository cycleRepository,
+                            VoteRepository voteRepository) {
         this.menuRepository = menuRepository;
         this.recipeRepository = recipeRepository;
         this.ingredientRepository = ingredientRepository;
+        this.cycleRepository = cycleRepository;
+        this.voteRepository = voteRepository;
     }
 
     // ==================================================================
@@ -110,6 +118,83 @@ public class MenuQueryService {
             items.add(toView(menu));
         }
         return new ExecutionViews.MenuPage(items, page, size, result.getTotalElements());
+    }
+
+    // ==================================================================
+    // 周视图 · GET /api/menus/week（2026-12，Meals 落地页 "This week"）
+    // ==================================================================
+
+    /** 周视图固定 7 天；每天固定三餐顺序（前端据此渲染截图版式的三行）。 */
+    private static final MealType[] WEEK_MEAL_ORDER = {MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER};
+    private static final int WEEK_DAYS = 7;
+
+    private final com.menuloop.repository.MenuCycleRepository cycleRepository;
+    private final com.menuloop.repository.VoteRepository voteRepository;
+
+    /**
+     * 7 天 × 3 餐的周视图。
+     *
+     * <p>服务端分组（铁律 4）：{@code [startDate, startDate+6]} 内的家庭菜单按
+     * {@code (targetDate, mealType)} 装入固定三餐骨架；空槽 {@code menu=null}，
+     * 前端只渲染不重算。每行附带该菜单来源周期的进行中投票入口
+     * （{@code VOTING} 且未过截止），与首页 B-b 的 {@code PendingVote} 同口径。
+     *
+     * @param familyId  来自 token（铁律 3）
+     * @param startDate 起始日（含）；{@code null} 表示今天
+     * @param userId    调用者 id，用于 {@code voted} 判断
+     */
+    @Transactional(readOnly = true)
+    public ExecutionViews.WeekView week(String familyId, java.time.LocalDate startDate, String userId) {
+        java.time.LocalDate start = startDate == null ? java.time.LocalDate.now() : startDate;
+        java.time.LocalDate end = start.plusDays(WEEK_DAYS - 1L);
+
+        // 一次范围查询；Menu.meals 是 EAGER，事务内装配即可（禁止 N+1）。
+        Map<String, Menu> byKey = new LinkedHashMap<>();
+        for (Menu menu : menuRepository.findByFamilyIdAndTargetDateBetween(familyId, start, end)) {
+            byKey.put(menu.getTargetDate() + "|" + menu.getMealType(), menu);
+        }
+
+        // 本家庭进行中的投票周期（未过截止），按 cycleId 索引供各行引用。
+        Map<String, MenuCycle> openVoting = new LinkedHashMap<>();
+        for (MenuCycle cycle : cycleRepository.findByFamilyIdAndStatus(familyId, CycleStatus.VOTING)) {
+            if (!cycle.isVotingClosed()) {
+                openVoting.put(cycle.getId(), cycle);
+            }
+        }
+
+        List<ExecutionViews.WeekView.WeekDay> days = new ArrayList<>(WEEK_DAYS);
+        for (int i = 0; i < WEEK_DAYS; i++) {
+            java.time.LocalDate date = start.plusDays(i);
+            List<ExecutionViews.WeekView.WeekMeal> meals = new ArrayList<>(WEEK_MEAL_ORDER.length);
+            for (MealType mealType : WEEK_MEAL_ORDER) {
+                Menu menu = byKey.get(date + "|" + mealType);
+                ExecutionViews.WeekView.VotingInfo voting = null;
+                if (menu != null && menu.getCycleId() != null) {
+                    MenuCycle cycle = openVoting.get(menu.getCycleId());
+                    if (cycle != null) {
+                        voting = buildVotingInfo(cycle, userId);
+                    }
+                }
+                meals.add(new ExecutionViews.WeekView.WeekMeal(
+                        mealType,
+                        menu == null ? null : toView(menu),
+                        voting));
+            }
+            days.add(new ExecutionViews.WeekView.WeekDay(date, meals));
+        }
+        return new ExecutionViews.WeekView(start, end, days);
+    }
+
+    /** 与 {@code HomeService.buildPendingVote} 同口径；查不到投票状态按未投处理。 */
+    private ExecutionViews.WeekView.VotingInfo buildVotingInfo(MenuCycle cycle, String userId) {
+        boolean voted;
+        try {
+            voted = !voteRepository.findByCycleIdAndMemberId(cycle.getId(), userId).isEmpty();
+        } catch (RuntimeException ex) {
+            log.warn("[Menu] 读取周期 {} 的投票状态失败，按未投票处理", cycle.getId(), ex);
+            voted = false;
+        }
+        return new ExecutionViews.WeekView.VotingInfo(cycle.getId(), cycle.getDeadline(), voted);
     }
 
     // ==================================================================

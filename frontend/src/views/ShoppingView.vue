@@ -122,7 +122,7 @@
           <AppIcon v-else name="plus" />
           {{ shopping.generating ? copy.generating : copy.generate }}
         </button>
-        <RouterLink v-else class="action full" to="/menu/recommend">
+        <RouterLink v-else class="action full" to="/menu/plan">
           <AppIcon name="fork-knife" />
           {{ copy.planFirst }}
         </RouterLink>

@@ -157,7 +157,7 @@
           <div class="card">
             <p class="emptystate-body">{{ copy.emptyMenu }}</p>
           </div>
-          <RouterLink class="action" to="/menu/recommend">
+          <RouterLink class="action" to="/menu/plan">
             <AppIcon name="calendar-plus" />
             {{ copy.generateMenu }}
           </RouterLink>
@@ -283,7 +283,7 @@
             {{ copy.addIngredient }}
           </button>
 
-          <RouterLink class="action outline" to="/menu/recommend">
+          <RouterLink class="action outline" to="/menu/plan">
             <AppIcon name="calendar-plus" />
             {{ copy.generateMenu }}
           </RouterLink>

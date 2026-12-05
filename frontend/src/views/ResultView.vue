@@ -155,7 +155,7 @@
           </div>
         </div>
         <div class="footer-bar">
-          <RouterLink class="action full" to="/menu/recommend">
+          <RouterLink class="action full" to="/menu/plan">
             <AppIcon name="arrow-right" />
             {{ copy.chooseNewDishes }}
           </RouterLink>

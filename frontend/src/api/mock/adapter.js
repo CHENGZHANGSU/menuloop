@@ -314,6 +314,33 @@ const routes = [
   /* ---------------- F · menus, shopping, meals ---------------- */
   route('GET', /^\/menus\/current$/, () => ok({ menu: db.currentMenu })),
   route('GET', /^\/menus\/history$/, () => ok({ items: [db.currentMenu], page: 1, size: 20, total: 1 })),
+  route('GET', /^\/menus\/week$/, ({ query }) => {
+    // 7 天 × 3 餐骨架；mock 把 currentMenu（DINNER）放进明天的 DINNER 槽，
+    // 其余槽位 menu=null（前端渲染 "No meal planned"）。
+    const startParam = query.get('startDate')
+    const start = startParam ? new Date(startParam + 'T00:00:00') : new Date()
+    if (Number.isNaN(start.getTime())) throw fail(40001, 'startDate must be an ISO date (yyyy-MM-dd)')
+    const dayMs = 24 * 60 * 60 * 1000
+    const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+    const days = []
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(start.getTime() + i * dayMs)
+      const meals = ['BREAKFAST', 'LUNCH', 'DINNER'].map((mealType) => {
+        const isTomorrowDinner = i === 1 && mealType === 'DINNER'
+        return {
+          mealType,
+          menu: isTomorrowDinner ? { ...db.currentMenu, targetDate: iso(date) } : null,
+          voting: null,
+        }
+      })
+      days.push({ date: iso(date), meals })
+    }
+    return ok({
+      startDate: iso(start),
+      endDate: iso(new Date(start.getTime() + 6 * dayMs)),
+      days,
+    })
+  }),
   route('POST', /^\/shopping-lists\/generate$/, () =>
     ok({ listId: db.shoppingList.id, items: db.state.shoppingItems }),
   ),
