@@ -27,6 +27,18 @@
 <template>
   <div class="dietary-screen">
     <main class="dietary-main">
+      <!-- Toolbar — back arrow returns to /family -->
+      <div class="toolbar">
+        <button type="button" class="circle" :aria-label="copy.back" @click="goBack">
+          <svg class="ph ph-arrow-left" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M20 12H5" />
+            <path d="M11 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <span class="toplabel page">{{ copy.dietaryHeading }}</span>
+        <span class="toolbar-spacer" aria-hidden="true"></span>
+      </div>
+
       <!-- Heading -->
       <div class="heading">
         <h1>{{ copy.dietaryHeading }}</h1>
@@ -72,11 +84,11 @@
 
           <div class="taglist">
             <span v-for="(tag, index) in form[field.key]" :key="`${field.key}-${index}-${tag}`" class="tag">
-              <span class="tag-text">{{ tag }}</span>
+              <span class="tag-text">{{ tagLabel(tag) }}</span>
               <button
                 type="button"
                 class="tag-remove"
-                :aria-label="format(copy.removeTag, { tag })"
+                :aria-label="format(copy.removeTag, { tag: tagLabel(tag) })"
                 @click="removeTag(field.key, index)"
               >
                 <svg class="ph ph-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -134,16 +146,33 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { format, t } from '../i18n/en.js'
+import * as recipeApi from '../api/recipe.js'
 import { useFamilyStore } from '../stores/family.js'
 
 const copy = {
   ...t.family,
+  back: t.common.back,
   saving: t.common.saving,
   errorGeneric: t.error.generic,
 }
 
 const familyStore = useFamilyStore()
+const router = useRouter()
+
+/**
+ * Return to /family (the screen's Settings-style entry row lives there).
+ * History back keeps any nested entry intact; the push fallback covers
+ * deep links opened in a fresh tab.
+ */
+function goBack() {
+  if (typeof window !== 'undefined' && window.history.state?.back) {
+    router.back()
+    return
+  }
+  router.push('/family')
+}
 
 /* ---------------- load state ---------------- */
 
@@ -256,6 +285,44 @@ function addTag(key) {
 }
 
 /**
+ * Ingredient-id → name map for DISPLAY ONLY.
+ *
+ * `favoriteIngredients` / `allergies` / `longTermAvoids` store ingredient IDs
+ * (ULIDs) per contract 02 §A06 — rendering them verbatim looks like encrypted
+ * strings. Master data is one global paginated call; loaded once on mount and
+ * merged into this map. Values typed by hand (free text) are not IDs and pass
+ * through unchanged. The draft/form still holds the raw IDs so save() keeps
+ * submitting what the server gave us.
+ *
+ * @type {import('vue').Ref<Record<string, string>>}
+ */
+const ingredientNames = ref({})
+
+/**
+ * What a tag chip shows: the resolved ingredient name when the value is a
+ * known id, otherwise the raw value (free-text tags like "MILD").
+ * @param {string} tag
+ */
+function tagLabel(tag) {
+  return ingredientNames.value[tag] ?? tag
+}
+
+async function loadIngredientNames() {
+  try {
+    // size=100 covers the preset master data; unknown ids simply keep the raw value.
+    const data = await recipeApi.listIngredients({ size: 100 })
+    const map = {}
+    for (const item of data.items ?? []) {
+      map[item.id] = item.name
+    }
+    ingredientNames.value = map
+  } catch {
+    // Master data is display sugar — a failure must not break the editor.
+    ingredientNames.value = {}
+  }
+}
+
+/**
  * @param {string} key
  * @param {number} index
  */
@@ -318,6 +385,7 @@ async function savePrefs() {
 /* ---------------- lifecycle ---------------- */
 
 onMounted(async () => {
+  loadIngredientNames()
   if (prefsStatus.value === 'ready') return
   prefsStatus.value = 'loading'
   prefsError.value = ''
@@ -416,6 +484,47 @@ onBeforeUnmount(() => {
 .dietary-screen :focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+/* Toolbar — the back arrow returns to /family. */
+.dietary-screen .toolbar {
+  height: var(--toolbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+}
+
+.dietary-screen .toplabel {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.dietary-screen .toolbar-spacer {
+  flex: none;
+  width: var(--tap-min);
+}
+
+.dietary-screen .circle {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--white);
+  color: var(--ink);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.dietary-screen .circle:hover {
+  background: var(--mint);
+}
+
+.dietary-screen .circle .ph {
+  font-size: 18px;
 }
 
 /* 3. Heading -------------------------------------------------------------- */
