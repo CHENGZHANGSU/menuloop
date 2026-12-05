@@ -223,6 +223,36 @@ const routes = [
     return ok({ recipe })
   }),
   route('GET', /^\/recipes\/history$/, () => ok({ items: db.state.recipes.slice(0, 3) })),
+  route('GET', /^\/recipes\/online$/, ({ query }) => {
+    // 演示模式：有网时模拟 TheMealDB 返回 2 道线上菜；q=offline 可强制降级。
+    if ((query.get('query') || '').toLowerCase() === 'offline') {
+      return ok({ online: false, source: 'TheMealDB', items: [] })
+    }
+    return ok({
+      online: true,
+      source: 'TheMealDB',
+      items: [
+        {
+          externalId: '52765',
+          name: 'Chicken Handi',
+          imageUrl: 'https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg',
+          category: 'Chicken',
+          area: 'Indian',
+          instructions: 'Heat oil in a pan and fry onions, ginger and garlic. Add chicken and spices, then simmer until cooked through. Serve with rice or flatbread.',
+          youtubeUrl: 'https://www.youtube.com/watch?v=ZZt7TQK_f5M',
+        },
+        {
+          externalId: '52959',
+          name: 'Chocolate Gateau',
+          imageUrl: 'https://www.themealdb.com/images/media/meals/yqtyqv1455319242.jpg',
+          category: 'Dessert',
+          area: 'British',
+          instructions: 'Melt chocolate with butter, whisk eggs and sugar, fold in flour and bake at 180C for 25 minutes. Cool and dust with icing sugar.',
+          youtubeUrl: 'https://www.youtube.com/watch?v=ZSEtBy-5mN4',
+        },
+      ],
+    })
+  }),
 
   route('POST', /^\/recommendations\/generate$/, ({ body }) => {
     // Contract 01 §1.17: unknown scene values are downgraded to NORMAL by the

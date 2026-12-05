@@ -73,11 +73,23 @@ export function update(recipeId, body) {
 }
 
 /**
- * GET /api/recipes/history — recipes seen in past menus (D08 reuse).
+ * GET /api/recipes/history — recipes actually COOKED (completed meals from
+ * confirmed menus, D08). Dish library's local section shows only these.
  * @returns {Promise<{ items: Recipe[] }>}
  */
 export function history() {
   return request.get('/recipes/history')
 }
 
-export default { listIngredients, list, create, update, history }
+/**
+ * GET /api/recipes/online — TheMealDB search via the backend proxy (2026-12).
+ * The backend NEVER 5xxs: network failure degrades to
+ * `{online:false, items:[]}`; an empty query returns `{online:true, items:[]}`.
+ * @param {{ query?: string }} [params]
+ * @returns {Promise<{ online: boolean, source: string, items: Array<{ externalId: string, name: string, imageUrl: string, category: string, area: string, instructions: string, youtubeUrl: string }> }>}
+ */
+export function searchOnline(params = {}) {
+  return request.get('/recipes/online', { params })
+}
+
+export default { listIngredients, list, create, update, history, searchOnline }

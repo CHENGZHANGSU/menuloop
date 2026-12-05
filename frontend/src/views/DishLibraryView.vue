@@ -1,16 +1,25 @@
 <!--
-  Dish library (route `/menu/library`, 2026-12).
+  Dish library (route `/menu/library`, reworked 2026-12 per user decisions).
 
-  Reached from the "Browse >" link on the This-week landing page (WeekView).
-  Full searchable recipe list: family dishes ∪ preset dishes via
-  GET /api/recipes?query=, debounced 250ms, newest page size 50.
+  TWO SECTIONS, ONE SEARCH BOX (user rulings 2026-12):
+    1. "Cooked by your household" — /api/recipes/history ONLY (meals actually
+       completed from confirmed menus). Self-created but never-cooked dishes
+       are intentionally absent here (they remain in the recommendation pool).
+       Local search filters THIS page's data client-side — history is small,
+       and the backend endpoint stays untouched.
+    2. "Online recipes" — GET /api/recipes/online (TheMealDB via backend proxy,
+       user ruling: proxy not browser-direct). The backend NEVER 5xxs: network
+       failure/timeout degrades to {online:false, items:[]} and this section
+       hides itself with a note. When offline (or the request failed), only the
+       local section remains — user ruling: "没网络时只显示本地做过的菜".
+       A section badge marks these as external; they are NOT household data
+       and cannot be planned/voted from here.
 
-  `?open=<recipeId>` deep-link: WeekView's dish rows link here with the id so
-  the library can highlight it; the detail is rendered inline as an expandable
-  row (no separate recipe-detail route exists in the app).
+  AI recipe generation (/api/ai/recipe) is unaffected — the two features
+  coexist per user decision.
 
   Server-owned data only (iron rule 4): cookingMinutes renders "25 min" from
-  RecipeView; ingredients render verbatim with decimal-string quantities.
+  RecipeView; online rows render TheMealDB fields verbatim.
 -->
 
 <template>
@@ -33,12 +42,20 @@
         />
       </div>
 
+      <!-- ===================== 1. Local: cooked dishes ===================== -->
+      <div class="section-head">
+        <h2>{{ copy.localTitle }}</h2>
+        <span class="badge">{{ localFiltered.length }}</span>
+      </div>
+
       <p v-if="loading" class="state-note" role="status" aria-live="polite">{{ copy.loading }}</p>
       <p v-else-if="error" class="state-note error" role="alert">{{ error }}</p>
-      <p v-else-if="recipes.length === 0" class="state-note">{{ copy.dishesEmpty }}</p>
+      <p v-else-if="localFiltered.length === 0" class="state-note">
+        {{ query ? copy.localEmptySearch : copy.localEmpty }}
+      </p>
 
       <div v-else class="stack">
-        <div v-for="dish in recipes" :key="dish.id" class="card dishcard">
+        <div v-for="dish in localFiltered" :key="dish.id" class="card dishcard">
           <button
             type="button"
             class="dishhead"
@@ -78,7 +95,68 @@
         </div>
       </div>
 
-      <p v-if="total > recipes.length" class="fieldnote neutral">{{ countLine }}</p>
+      <!-- ===================== 2. Online recipes ===================== -->
+      <div class="section-head">
+        <h2>{{ copy.onlineTitle }}</h2>
+        <span v-if="onlineAvailable" class="badge ghost">{{ copy.onlineBadge }}</span>
+      </div>
+
+      <p v-if="onlineChecking" class="state-note" role="status" aria-live="polite">{{ copy.loading }}</p>
+
+      <!-- Offline / request failed: hide the section entirely, one note. -->
+      <p v-else-if="!onlineAvailable && onlineSearched" class="state-note offline">
+        {{ copy.onlineOffline }}
+      </p>
+
+      <template v-else-if="onlineAvailable">
+        <p v-if="onlineRecipes.length === 0" class="state-note">
+          {{ onlineQueryUsed ? copy.onlineEmptySearch : copy.onlineEmpty }}
+        </p>
+
+        <div v-else class="stack">
+          <div v-for="dish in onlineRecipes" :key="dish.externalId" class="card dishcard online">
+            <button
+              type="button"
+              class="dishhead"
+              :aria-expanded="opened === dish.externalId"
+              @click="toggle(dish.externalId)"
+            >
+              <div class="left">
+                <img v-if="dish.imageUrl" class="dishimg" :src="dish.imageUrl" :alt="dish.name" />
+                <span v-else class="dishimg placeholder" aria-hidden="true">
+                  <AppIcon name="fork-knife" />
+                </span>
+                <div class="dishcopy">
+                  <h3>{{ dish.name }}</h3>
+                  <p class="sub">
+                    {{ [dish.area, dish.category].filter(Boolean).join(' · ') }}
+                  </p>
+                </div>
+              </div>
+              <span class="rowlink">
+                {{ opened === dish.externalId ? copy.hide : copy.view }}
+                <AppIcon name="caret-right" :class="{ flip: opened === dish.externalId }" />
+              </span>
+            </button>
+
+            <div v-if="opened === dish.externalId" class="dishbody">
+              <p v-if="dish.instructions" class="desc clamp">{{ dish.instructions }}</p>
+              <a
+                v-if="dish.youtubeUrl"
+                class="text-link"
+                :href="dish.youtubeUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {{ copy.watchVideo }}
+              </a>
+              <p class="fieldnote neutral">{{ copy.onlineSourceNote }}</p>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <p v-if="onlineAvailable && total > recipes.length" class="fieldnote neutral">{{ countLine }}</p>
     </div>
   </AppShell>
 </template>
@@ -92,24 +170,30 @@ import AppIcon from '../components/common/AppIcon.vue'
 import * as recipeApi from '../api/recipe.js'
 
 const copy = {
-  ...t.week,
+  ...t.library,
   loading: t.common.loading,
 }
 
 const route = useRoute()
 
-const recipes = ref([])
-const total = ref(0)
+/* ---------------- local section ---------------- */
+
+const recipes = ref([]) // cooked dishes from /recipes/history
 const query = ref('')
 const loading = ref(true)
 const error = ref('')
 const opened = ref(typeof route.query.open === 'string' ? route.query.open : '')
 const searchInput = ref(null)
-let searchTimer = null
 
-const countLine = computed(() =>
-  format(copy.more, { shown: recipes.value.length, total: total.value }),
-)
+/**
+ * Client-side filter (user ruling: history is small, backend untouched).
+ * Name match is case-insensitive substring; no server round-trip on typing.
+ */
+const localFiltered = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return recipes.value
+  return recipes.value.filter((dish) => (dish.name ?? '').toLowerCase().includes(q))
+})
 
 function minutesLabel(dish) {
   return dish.cookingMinutes ? format(t.common.minutes, { count: dish.cookingMinutes }) : ''
@@ -119,13 +203,12 @@ function toggle(id) {
   opened.value = opened.value === id ? '' : id
 }
 
-async function load() {
+async function loadLocal() {
   loading.value = true
   error.value = ''
   try {
-    const data = await recipeApi.list(query.value.trim() ? { query: query.value.trim(), size: 50 } : { size: 50 })
+    const data = await recipeApi.history()
     recipes.value = data.items ?? []
-    total.value = data.total ?? recipes.value.length
   } catch (e) {
     error.value = e?.message || copy.loading
   } finally {
@@ -133,12 +216,50 @@ async function load() {
   }
 }
 
-function onSearch() {
-  if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(load, 250)
+/* ---------------- online section ---------------- */
+
+const onlineRecipes = ref([])
+const onlineAvailable = ref(false) // last request's reachability verdict
+const onlineChecking = ref(false)
+const onlineSearched = ref(false) // has any online request completed
+const onlineQueryUsed = ref(false)
+let searchTimer = null
+
+const countLine = computed(() =>
+  format(copy.more, { shown: recipes.value.length, total: recipes.value.length }),
+)
+
+async function loadOnline() {
+  onlineChecking.value = true
+  const q = query.value.trim()
+  onlineQueryUsed.value = q.length > 0
+  try {
+    const data = await recipeApi.searchOnline(q ? { query: q } : {})
+    // The backend degrades to {online:false, items:[]} instead of 5xx.
+    onlineAvailable.value = data.online === true
+    onlineRecipes.value = onlineAvailable.value ? (data.items ?? []) : []
+  } catch {
+    // Transport-level failure (app offline): same visual contract.
+    onlineAvailable.value = false
+    onlineRecipes.value = []
+  } finally {
+    onlineSearched.value = true
+    onlineChecking.value = false
+  }
 }
 
-onMounted(load)
+function onSearch() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    loadOnline()
+    // Local list is already in memory — filtering is reactive via localFiltered.
+  }, 250)
+}
+
+onMounted(() => {
+  loadLocal()
+  loadOnline()
+})
 </script>
 
 <style>
@@ -187,6 +308,37 @@ onMounted(load)
   outline: none;
 }
 
+.library-view .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+  margin: var(--space-18) 0 var(--space-10);
+}
+
+.library-view .section-head h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: var(--font-weight-display);
+  letter-spacing: -0.6px;
+}
+
+.library-view .badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-5) var(--space-10);
+  border-radius: var(--radius-badge);
+  background: var(--mint);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.library-view .badge.ghost {
+  background: var(--surface-ghost);
+  color: var(--muted);
+}
+
 .library-view .stack {
   display: flex;
   flex-direction: column;
@@ -195,6 +347,12 @@ onMounted(load)
 
 .library-view .dishcard {
   padding: var(--space-13);
+}
+
+/* Online cards get a subtle outline to mark them as external content. */
+.library-view .dishcard.online {
+  border-color: var(--line-tint);
+  background: var(--paper);
 }
 
 .library-view .dishhead {
@@ -275,6 +433,14 @@ onMounted(load)
   line-height: 1.45;
 }
 
+/* Online instructions can be long; clamp to a readable block. */
+.library-view .dishbody .desc.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .library-view .dishbody h4 {
   margin: var(--space-13) 0 var(--space-8);
   font-size: 11px;
@@ -320,6 +486,13 @@ onMounted(load)
 
 .library-view .state-note.error {
   color: var(--rust);
+}
+
+.library-view .state-note.offline {
+  padding: var(--space-11) var(--space-13);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-ghost);
 }
 
 .library-view .fieldnote {

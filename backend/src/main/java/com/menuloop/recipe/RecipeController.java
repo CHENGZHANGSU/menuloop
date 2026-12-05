@@ -34,9 +34,11 @@ import java.util.Map;
 public class RecipeController {
 
     private final RecipeService recipeService;
+    private final OnlineRecipeService onlineRecipeService;
 
-    public RecipeController(RecipeService recipeService) {
+    public RecipeController(RecipeService recipeService, OnlineRecipeService onlineRecipeService) {
         this.recipeService = recipeService;
+        this.onlineRecipeService = onlineRecipeService;
     }
 
     /** D01：分页菜品库（家庭 ∪ 预置）。 */
@@ -73,6 +75,19 @@ public class RecipeController {
     public ApiResponse<Map<String, List<RecipeView>>> history() {
         String familyId = CurrentUserContext.requireFamilyId();
         return ApiResponse.ok(Map.of("items", recipeService.history(familyId)));
+    }
+
+    /**
+     * 线上菜谱搜索（2026-12，Dish library "网上菜谱" 区，TheMealDB 代理）。
+     *
+     * <p><b>永不 5xx</b>：外部源断网/超时/解析失败时返回
+     * {@code {online:false, items:[]}}——前端据此隐藏在线区，本地做过的菜照常渲染。
+     * 空 query 返回 {@code online:true, items:[]}（搜索语义下不算故障）。
+     */
+    @GetMapping("/online")
+    public ApiResponse<OnlineRecipeService.OnlineSearchResult> searchOnline(
+            @RequestParam(required = false) String query) {
+        return ApiResponse.ok(onlineRecipeService.search(query));
     }
 
     private static void requireAdminFamily() {

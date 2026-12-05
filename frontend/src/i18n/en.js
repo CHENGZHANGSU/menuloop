@@ -977,6 +977,28 @@ export const t = {
     more: 'Showing {shown} of {total} dishes. Refine your search to see more.',
   },
 
+  /* ---- Dish library sections (2026-12: cooked-only local + TheMealDB online) ---- */
+  library: {
+    title: 'Dish library',
+    subtitle: 'What you have cooked, and what the internet suggests.',
+    searchPlaceholder: 'Search dishes',
+    localTitle: 'Cooked by your household',
+    localEmpty: 'Nothing cooked yet. Complete a meal and it will appear here.',
+    localEmptySearch: 'No cooked dish matches your search.',
+    onlineTitle: 'Online recipes',
+    onlineBadge: 'TheMealDB',
+    onlineOffline: 'Online recipes are unavailable right now — showing your cooked dishes only.',
+    onlineEmpty: 'No online recipe found. Try another word.',
+    onlineEmptySearch: 'No online recipe matches your search.',
+    onlineSourceNote: 'From TheMealDB — external recipe, not part of your household data.',
+    watchVideo: 'Watch the video',
+    view: 'View',
+    hide: 'Hide',
+    ingredients: 'Ingredients',
+    noIngredients: 'No ingredients recorded for this dish.',
+    more: 'Showing {shown} of {total} dishes.',
+  },
+
   /* ---- UI14 /settings (2026-12) ---- */
   settings: {
     title: 'Settings',
