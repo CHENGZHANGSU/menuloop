@@ -1,5 +1,6 @@
 package com.menuloop.domain.model;
 
+import com.menuloop.common.EmailNormalizer;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Index;
@@ -66,9 +67,14 @@ public class PasswordResetCode extends BaseEntity {
         return email;
     }
 
-    /** 邮箱写入时统一小写归一化，与 User.setEmail 保持一致。 */
+    /**
+     * 邮箱写入时走 {@link EmailNormalizer} 的共享归一化，与 {@code User#setEmail} 完全一致。
+     *
+     * <p>必须一致：验证码按邮箱查找（{@code findByEmailIgnoreCase}），
+     * 若这里与用户表的折叠规则不同，就会出现「码能发出、验不过」的裂缝。
+     */
     public void setEmail(String email) {
-        this.email = email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
+        this.email = EmailNormalizer.normalize(email);
     }
 
     public String getCodeHash() {

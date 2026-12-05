@@ -1,6 +1,7 @@
 package com.menuloop.service;
 
 import com.menuloop.common.ApiException;
+import com.menuloop.common.EmailNormalizer;
 import com.menuloop.common.ErrorCode;
 import com.menuloop.domain.model.User;
 import com.menuloop.dto.UserView;
@@ -172,7 +173,13 @@ public class AuthService {
             throw new ApiException(ErrorCode.INVALID_PARAMETERS,
                     "Please enter a valid email address");
         }
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+
+        // 查重与写入必须用同一个键：库里存的是归一化后的值，
+        // 拿原始串去 existsByEmail 会漏掉 a+tag@x.com ↔ a@x.com 这类同一信箱，
+        // 于是预检放行、插入时才被 uk_user_email 拦（或更糟：唯一约束也没拦住）。
+        String normalizedEmail = EmailNormalizer.normalize(email);
+
+        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             // 与登录失败信息不同：注册必须明确告诉用户「这个邮箱已注册」，
             // 否则用户会反复重试。此处不构成账号枚举风险——注册本来就是公开探测面，
             // 且返回的是「已存在」而非密码信息。
@@ -203,10 +210,10 @@ public class AuthService {
 
         if (explicitUsername != null) {
             try {
-                User user = userCreateTx.create(explicitUsername, passwordHash, nickname, email);
+                User user = userCreateTx.create(explicitUsername, passwordHash, nickname, normalizedEmail);
                 return new LoginResult(jwtService.issue(user.getId()), toView(user));
             } catch (DataIntegrityViolationException | ConcurrencyFailureException ex) {
-                if (userRepository.existsByEmailIgnoreCase(email)) {
+                if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
                     throw new ApiException(ErrorCode.INVALID_PARAMETERS,
                             "This email is already registered");
                 }
@@ -219,7 +226,7 @@ public class AuthService {
         String candidate = deriveUsernameFrom(email);
         for (int attempt = 0; attempt < USERNAME_CONFLICT_MAX_ATTEMPTS; attempt++) {
             try {
-                User user = userCreateTx.create(candidate, passwordHash, nickname, email);
+                User user = userCreateTx.create(candidate, passwordHash, nickname, normalizedEmail);
                 if (attempt > 0) {
                     log.debug("Registered {} with generated username '{}' after {} conflict(s)",
                             email, candidate, attempt);
@@ -228,7 +235,7 @@ public class AuthService {
             } catch (DataIntegrityViolationException | ConcurrencyFailureException ex) {
                 // 两种可能：username 撞了，或邮箱被别人抢先注册（并发同邮箱）。
                 // 后者要如实报告「已注册」，不能靠换名掩盖掉。
-                if (userRepository.existsByEmailIgnoreCase(email)) {
+                if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
                     throw new ApiException(ErrorCode.INVALID_PARAMETERS,
                             "This email is already registered");
                 }
@@ -333,8 +340,12 @@ public class AuthService {
 
         // v1.5.0：email 通道按邮箱查（忽略大小写），username 通道保持原行为。
         // 两条路径的失败都归一到 40102，不暴露账号是否存在。
+        //
+        // email 通道必须先归一化：库里存的是 EmailNormalizer 折叠后的值
+        // （去 plus 标签、去域名末尾点），用户输入 a+tag@x.com 时若拿原始串去查，
+        // 会查不到自己刚注册的账号。username 通道不能归一化，用户名不是邮箱。
         User user = req.viaEmail()
-                ? userRepository.findByEmailIgnoreCase(account)
+                ? userRepository.findByEmailIgnoreCase(EmailNormalizer.normalize(account))
                         .orElseThrow(() -> new ApiException(ErrorCode.INVALID_CREDENTIALS))
                 : userRepository.findByUsername(account)
                         .orElseThrow(() -> new ApiException(ErrorCode.INVALID_CREDENTIALS));

@@ -19,10 +19,14 @@ public interface UserRepository extends JpaRepository<User, String> {
      * <p>原型 `前端设计/MenuLoop.html` 第 1/2 屏的登录与注册都用 **Email address**，
      * 因此登录必须能按邮箱找到人。
      *
-     * <p>返回 {@code Optional} 而非 {@code User}：邮箱在服务层保证唯一
-     * （{@code existsByEmail} 拦截），但**没有**加数据库唯一约束——
-     * 历史种子数据里邮箱可空，加 NOT NULL/UNIQUE 会与 {@code ddl-auto: update} 冲突。
-     * 若查出多条，调用方应视为数据异常而非静默取第一条。
+     * <p><b>唯一性</b>：v1.5.1 起 {@code app_user} 上有 {@code uk_user_email} 唯一约束
+     * （已在生产库 {@code pg_constraint} 中确认：{@code [u] uk_user_email :: UNIQUE (email)}），
+     * 配合 {@code User#setEmail} 的归一化（{@link com.menuloop.common.EmailNormalizer}），
+     * 同一信箱不可能落两行。{@code email} 列可空（username 通道的老账号没有邮箱），
+     * 多个 {@code NULL} 按 SQL 语义互不相等，因此可以共存。
+     *
+     * <p>返回 {@code Optional} 是接口形状，不是「可能查到多条」的意思：
+     * 唯一约束保证至多一行。
      */
     Optional<User> findByEmailIgnoreCase(String email);
 

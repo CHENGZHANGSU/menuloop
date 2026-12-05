@@ -1,6 +1,7 @@
 package com.menuloop.service;
 
 import com.menuloop.common.ApiException;
+import com.menuloop.common.EmailNormalizer;
 import com.menuloop.common.ErrorCode;
 import com.menuloop.domain.model.PasswordResetCode;
 import com.menuloop.domain.model.User;
@@ -176,7 +177,14 @@ public class PasswordResetService {
         return "%06d".formatted(RANDOM.nextInt(1_000_000));
     }
 
+    /**
+     * 委派给共享的 {@link EmailNormalizer}。
+     *
+     * <p>这里曾是一份本地实现（仅 trim + 小写），与 {@code User#setEmail} 各写一遍。
+     * 两处规则必须逐字一致，否则「发码时用的键」与「查用户时用的键」会分叉；
+     * 现在两端都只来自 {@link EmailNormalizer}，不存在走偏的可能。
+     */
     private static String normalized(String email) {
-        return email == null || email.isBlank() ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
+        return EmailNormalizer.normalize(email);
     }
 }

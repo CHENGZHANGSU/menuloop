@@ -1,5 +1,6 @@
 package com.menuloop.domain.model;
 
+import com.menuloop.common.EmailNormalizer;
 import com.menuloop.domain.enums.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,8 +9,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Index;
-
-import java.util.Locale;
 
 /**
  * 用户（契约 {@code 01} §2.1，需求 A01）。
@@ -36,9 +35,12 @@ import java.util.Locale;
  *
  * <p>现在的两层防护：
  * <ol>
- *   <li>{@link #setEmail} 把邮箱<b>统一归一化为小写</b>（于是「忽略大小写唯一」
- *       退化成普通唯一，唯一约束才有意义）；</li>
- *   <li>{@code uk_user_email} 唯一约束在数据库层兜住并发。</li>
+ *   <li>{@link #setEmail} 走 {@link EmailNormalizer} 做<b>全量归一化</b>
+ *       （小写 + 去 plus 标签 + 去域名末尾点）。只做小写化时，
+ *       {@code a+tag@x.com} 与 {@code a@x.com} 仍是两个不同字符串，
+ *       唯一约束拦不住——实测两种写法各建一个账号、各自都能登录；</li>
+ *   <li>{@code uk_user_email} 唯一约束在数据库层兜住并发
+ *       （已在生产库 {@code pg_constraint} 中确认存在）。</li>
  * </ol>
  *
  * <p><b>为什么这里允许多个 {@code NULL}</b>：{@code email} 对用户名通道的老账号可空，
@@ -144,25 +146,20 @@ public class User extends BaseEntity {
     }
 
     /**
-     * 设置邮箱，<b>统一归一化为小写</b>。
+     * 设置邮箱，走 {@link EmailNormalizer} 的共享归一化（小写 + 去 plus 标签 + 去域名末尾点）。
      *
-     * <p>契约 {@code 03} 要求邮箱「全库唯一且忽略大小写」。只要存储侧不归一化，
-     * {@code UNIQUE(email)} 就挡不住 {@code A@x.com} 与 {@code a@x.com} 并存
-     * （数据库唯一约束是大小写敏感的）。归一化之后，「忽略大小写唯一」与
-     * 「普通唯一」等价，索引才真正生效，而且不必依赖各数据库的
-     * {@code CITEXT} 或函数索引——H2 与 PostgreSQL 行为一致。
+     * <p>契约 {@code 03} 要求邮箱「全库唯一且忽略大小写」。只做小写化<b>不够</b>：
+     * {@code UNIQUE(email)} 是字符串比较，{@code a+tag@x.com} / {@code a@x.com.} /
+     * {@code a@x.com} 会各建一个账号，但它们指向同一个真实信箱
+     * （实测三种写法全部注册成功且都能独立登录）。归一化后三者折叠为同一个值，
+     * 「同一信箱唯一」才真正成立。
      *
-     * <p>用 {@link Locale#ROOT} 而不是默认 locale：土耳其语环境下
-     * {@code "I".toLowerCase()} 会得到无点的 {@code "ı"}，会把 {@code USER@X.COM}
-     * 变成 {@code user@x.com} 之外的怪值，导致「同一邮箱查不到」。
+     * <p>归一化规则集中在 {@link EmailNormalizer}（共享单点）：
+     * 注册、登录、忘记密码、两处实体写入必须用同一套规则，否则会出现
+     * 「注册时折叠、登录时不折叠」导致查不到人的裂缝。
      */
     public void setEmail(String email) {
-        if (email == null) {
-            this.email = null;
-            return;
-        }
-        String normalized = email.trim().toLowerCase(Locale.ROOT);
-        this.email = normalized.isEmpty() ? null : normalized;
+        this.email = EmailNormalizer.normalize(email);
     }
 
     public String getAvatarUrl() {
