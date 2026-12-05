@@ -1685,6 +1685,15 @@ onMounted(load)
 }
 
 @media (max-width: 690px) {
+  /* The shell renders a fixed bottom tab bar at this width (64px + iOS safe
+     area, z-index 10). A 20px bottom offset puts the toast on top of it, so
+     lift the toast clear of the bar - same geometry as .ml-toast in home.css. */
+  .toast {
+    right: 13px;
+    bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 13px);
+    max-width: calc(100vw - 26px);
+  }
+
   .heading h1 {
     font-size: 36px;
   }

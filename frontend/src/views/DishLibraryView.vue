@@ -504,4 +504,66 @@ onMounted(() => {
 .library-view .fieldnote.neutral {
   color: var(--muted);
 }
+
+/* ------------------------------------------------------------------ *
+ * Responsive - the two contract breakpoints (690px main, 375px fine-tune),
+ * plus the reduced-motion opt-out. This view shipped without any of the
+ * three, unlike every other screen in the app.
+ * ------------------------------------------------------------------ */
+
+@media (max-width: 690px) {
+  .library-view {
+    max-width: none;
+  }
+
+  .library-view .heading h1 {
+    font-size: 36px;
+  }
+
+  .library-view .dishcard {
+    padding: var(--space-11);
+  }
+}
+
+@media (max-width: 375px) {
+  .library-view .heading h1 {
+    font-size: 32px;
+  }
+
+  .library-view .section-head h2 {
+    font-size: 21px;
+  }
+
+  .library-view .dishcard {
+    padding: var(--space-10);
+  }
+
+  /* 52px thumbnail + copy + "View" chevron no longer fit on one 320px row. */
+  .library-view .dishimg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .library-view .dishhead {
+    gap: var(--space-8);
+  }
+
+  .library-view .left {
+    gap: var(--space-9);
+  }
+
+  .library-view .inglist li {
+    gap: var(--space-8);
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-view *,
+  .library-view *::before,
+  .library-view *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
 </style>

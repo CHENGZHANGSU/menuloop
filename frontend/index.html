@@ -1,5 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>MenuLoop</title></head>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      viewport-fit=cover is REQUIRED by contract 12 §3.2: without it iOS returns
+      0 for every env(safe-area-inset-*) value, so the ~15 safe-area paddings in
+      the stylesheets silently do nothing and the bottom tab bar collides with
+      the home indicator. `lang="en"` matches src/i18n/en.js — the only language
+      pack in the app (contract 05 §9 forbids non-English copy).
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>MenuLoop</title>
+  </head>
   <body><div id="app"></div><script type="module" src="/src/main.js"></script></body>
 </html>

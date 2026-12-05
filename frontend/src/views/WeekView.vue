@@ -602,9 +602,33 @@ onMounted(() => {
   color: var(--rust);
 }
 
-@media (max-width: 480px) {
+/* ------------------------------------------------------------------ *
+ * Responsive - the two contract breakpoints (690px main, 375px fine-tune).
+ * Every other screen in the app carries the same trio; this view originally
+ * had a one-off 480px block, which is not a sanctioned breakpoint.
+ * ------------------------------------------------------------------ */
+
+@media (max-width: 690px) {
+  .week-view {
+    max-width: none;
+  }
+
+  .week-view .heading h1 {
+    font-size: 36px;
+  }
+
   .week-view .daystrip {
     gap: var(--space-5);
+  }
+}
+
+@media (max-width: 375px) {
+  .week-view .heading h1 {
+    font-size: 32px;
+  }
+
+  .week-view .section-head h2 {
+    font-size: 22px;
   }
 
   .week-view .daychip {
@@ -617,6 +641,19 @@ onMounted(() => {
 
   .week-view .daychip .dom {
     font-size: 14px;
+  }
+
+  .week-view .card.list {
+    padding: var(--space-2) var(--space-11);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .week-view *,
+  .week-view *::before,
+  .week-view *::after {
+    transition: none !important;
+    animation: none !important;
   }
 }
 </style>
