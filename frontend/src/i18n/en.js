@@ -786,6 +786,32 @@ export const t = {
     membersFailed: 'Could not load the member list.',
     householdFailed: 'Could not load your household.',
 
+    // Sectioned household screen (prototype sectioning, decision 2026-12).
+    membersHeading: 'Household members',
+    prefsSection: 'Taste and preferences',
+    prototypeSection: 'Prototype',
+    viewAllMembers: 'View all {count} members',
+    switchAction: 'Switch',
+    switchTitle: 'Switch account?',
+    switchConfirmBody:
+      'Switching signs you out and returns you to the sign-in page, where you can log in as another member.',
+    switchConfirmAction: 'Sign out',
+    logOutFailed: 'Could not sign out.',
+    openAction: 'Open',
+    editAction: 'Edit',
+    resetAction: 'Reset',
+    tasteMemoryRow: 'Taste memory',
+    tasteMemoryRowHint: 'Ratings, pauses and household favorites',
+    dietaryRow: 'Dietary restrictions',
+    dietaryRowHint: 'An exact match excludes a dish for this member',
+    activityRow: 'Household activity',
+    activityRowHint: 'Data overview for this household',
+    resetDemoRow: 'Reset demo',
+    resetDemoRowHint: 'Restore the sample household',
+    resetDemoConfirmBody:
+      'The demo household\u2019s menus, votes, inventory and feedback are rebuilt from the sample data. Your account stays signed in.',
+    resetDemoDone: 'Demo household restored.',
+
     // Remove member. The button is hidden for MEMBER; these strings explain why
     // a visible button is disabled (the backend would answer 40921 / 40920).
     removeSelfNote: "You can't remove yourself.",
@@ -819,6 +845,10 @@ export const t = {
     addTag: 'Add {label}',
     savePreferences: 'Save preferences',
     unsavedHint: 'Changes are only applied after you save.',
+
+    // /family/dietary (UI11a) — the standalone preference editor.
+    dietaryHeading: 'Dietary restrictions',
+    dietarySubheading: 'An exact match excludes a dish for this member.',
 
     /* ---- UI12 /family/taste (screens 54-57, 129-131) ---- */
 

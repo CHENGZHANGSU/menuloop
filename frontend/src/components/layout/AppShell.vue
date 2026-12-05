@@ -196,6 +196,7 @@ const pageLabel = computed(() => {
     menuDetail: t.menu.title,
     feedback: t.feedback.title,
     taste: t.family.tasteTitle,
+    dietary: t.family.dietaryHeading,
     stats: t.family.statsTitle,
   }
   const named = byName[String(route.name ?? '')]

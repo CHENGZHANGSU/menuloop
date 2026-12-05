@@ -1,46 +1,42 @@
 <!--
   UI11 — Family management (route `/family`).
 
-  REQUIREMENT (`02-前端需求-Vue/页面与路由.md` lines 94-97, UI11 P0) lists exactly
-  three blocks, and this screen implements exactly those three:
-    a) member list (A04)              — remove member is ADMIN-only
-    b) invite code display + reset    — reset is ADMIN-only, old code dies instantly
-    c) personal dietary preferences   — A06: taste / favourites / allergies / avoids
+  RESTRUCTURED (2026-12) to follow the prototype's sectioned "Household" screen:
+  the screen is now laid out as
+    1. heading          — household name + "{name} · N members" subline
+    2. switch row       — the signed-in member + a "Switch" action that signs
+                          out and returns to /login (the backend has no
+                          session-switch endpoint; decision recorded 2026-12)
+    3. Household members — the A04 member list; more than 5 rows collapse
+                          behind a "View all N members" link
+    4. Taste and preferences — LINK ROWS only now:
+                          · Taste memory         → /family/taste (UI12)
+                          · Dietary restrictions → /family/dietary (the A06
+                            editor moved to its own screen)
+                          · Household activity   → /family/stats (UI13)
+    5. Invite code (A04, P0) — kept as its own block (decision 2026-12)
+    6. Prototype utilities — ONLY in the demo family: Reset demo (A07).
+                          The real household never sees this section
+                          (decision 2026-12: no Screen library, demo-only reset).
+
+  The A06 requirement ("personal dietary preferences reachable from this
+  screen") is still satisfied: the entry point lives here, the editor is one
+  tap away. Long-term dish-level preferences remain routed to the A06 settings
+  per ruling G-f (TasteMemoryView deep-links to the Dietary restrictions row).
 
   DESIGN SOURCE (visual only; the copy comes from the requirement):
     Screen 7   Household members & roles      → the page + the member list
     Screen 8   Generate and share invitation  → the invite-code card
     Screen 9   Remove member confirmation     → the remove dialog
-    Screen 58  Dietary restrictions           → the hard-filter group
-    Screen 59  Add dietary restriction dialog → the tag entry row
 
-  THREE DECISIONS WORTH WRITING DOWN
-  ----------------------------------
-  1. THE TWO PREFERENCE GROUPS ARE NOT THE SAME KIND OF INPUT.
-     `tasteTags` / `favoriteIngredients` only shift ranking; `allergies` /
-     `longTermAvoids` are hard filters — a dish containing one is dropped from
-     the recommendation set, never merely down-ranked. Rendering four identical
-     boxes would invite a user to put "peanuts" in the wrong one. So the hard
-     group is a warm/rust card carrying a "Always applied" badge and a shield,
-     and the soft group is a white/mint card that says "Nothing is excluded".
+  DECISIONS PRESERVED FROM THE ORIGINAL BUILD (now on /family/dietary):
+    the soft/hard preference groups are different kinds of input; tags are
+    free text on purpose; the sets are orderless (order-insensitive dirty
+    check). See DietaryPreferencesView.vue for the full rationale.
 
-  2. TAGS ARE FREE TEXT ON PURPOSE.
-     Each element is an ingredient id OR a tag string, and there is no
-     "list ingredients" endpoint yet (that belongs to module C). A dropdown here
-     would have to be faked from local data, so this screen uses an
-     add/remove tag editor and never pretends to know the catalogue.
-
-  3. THE SETS ARE ORDERLESS.
-     `PUT /users/me/preferences` takes `Set<String>`: order is not guaranteed and
-     duplicates are collapsed. The local draft keeps insertion order purely for
-     display, and the dirty check compares order-insensitively (see
-     `signature()`), so a saved-then-reloaded set never looks "changed" just
-     because the server reordered it.
-
-  SELF-CONTAINED: `src/components/` is still empty (FE-0 stopped before the design
-  system), so no component is imported. Markup keeps the prototype's class names
+  SELF-CONTAINED: no component import. Markup keeps the prototype's class names
   (`.toolbar`, `.card`, `.lineitem`, `.avatar`, `.badge`, `.iconbox`, `.action`,
-  `.dialog`) and its Phosphor icon names (`.ph ph-…`) wrapping inline SVG, so a
+  `.dialog`) and its Phosphor icon names (`.ph ph-...) wrapping inline SVG, so a
   later ML* swap replaces elements rather than the layout. Every colour is a
   `assets/styles/tokens.css` variable — no hex lives in this file.
 -->
@@ -72,10 +68,29 @@
       </div>
 
       <!-- ================================================================== *
-       * a) Members (A04)
+       * Switch row (sign out to switch)
        * ================================================================== -->
+      <!-- Switch row — the signed-in member + "Switch". There is no
+           session-switch endpoint, so Switch signs out and lands on /login;
+           the consequence is stated in the confirm dialog. -->
+      <div class="card switch-card">
+        <div class="left">
+          <span class="avatar" :class="selfAvatarTone" aria-hidden="true">
+            {{ selfInitial }}
+          </span>
+          <div class="member-id">
+            <h3>{{ selfName }}</h3>
+            <p class="sub">{{ isAdmin ? copy.roleAdmin : copy.roleMember }}</p>
+          </div>
+        </div>
+        <button type="button" class="switch-btn" :disabled="switching" @click="askSwitch">
+          <span v-if="switching" class="spinner dark" aria-hidden="true"></span>
+          <template v-else>{{ copy.switchAction }}</template>
+        </button>
+      </div>
+
       <div class="section-head">
-        <h2>{{ copy.members }}</h2>
+        <h2>{{ copy.membersHeading }}</h2>
       </div>
 
       <div class="card list">
@@ -84,7 +99,7 @@
         <p v-else-if="visibleMembers.length === 0" class="state-note">{{ copy.membersEmpty }}</p>
 
         <div
-          v-for="(member, index) in visibleMembers"
+          v-for="(member, index) in shownMembers"
           v-else
           :key="member.id"
           class="lineitem member"
@@ -130,6 +145,19 @@
         </div>
       </div>
 
+      <!-- Collapsed overflow: a link-style expander, not a second card. -->
+      <button
+        v-if="!membersExpanded && hiddenMemberCount > 0"
+        type="button"
+        class="expander"
+        @click="membersExpanded = true"
+      >
+        {{ format(copy.viewAllMembers, { count: visibleMembers.length }) }}
+        <svg class="ph ph-caret-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m9 5 7 7-7 7" />
+        </svg>
+      </button>
+
       <p v-if="!isAdmin" class="fieldnote soft-note">{{ copy.onlyAdmin }}</p>
 
       <!-- ================================================================== *
@@ -171,105 +199,115 @@
       </template>
 
       <!-- ================================================================== *
-       * c) Dietary preferences (A06)
-       * ================================================================== -->
+        * c) Taste and preferences — link rows only.
+        * The tag editor itself lives on /family/dietary now.
+        * ================================================================== -->
       <div class="section-head">
-        <h2>{{ copy.preferences }}</h2>
+        <h2>{{ copy.prefsSection }}</h2>
       </div>
 
-      <p v-if="prefsStatus === 'loading'" class="state-note in-card">{{ copy.prefsLoading }}</p>
-      <p v-else-if="prefsStatus === 'error'" class="state-note error in-card">{{ prefsError }}</p>
-
-      <div
-        v-for="group in prefGroups"
-        :key="group.key"
-        class="card pref-group"
-        :class="group.key"
-      >
-        <div class="group-head">
-          <span class="iconbox" :class="group.icon">
-            <svg
-              v-if="group.key === 'hard'"
-              class="ph ph-shield-check"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M12 3.2 19 6v5.4c0 4.2-2.8 7.6-7 9.4-4.2-1.8-7-5.2-7-9.4V6z" />
-              <path d="m9 12 2.2 2.2L15.4 10" />
-            </svg>
-            <svg v-else class="ph ph-leaf" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M4.5 19.5c0-8 5.5-13 15-13 0 9-4.6 14-11.4 14-1.5 0-3.6-.4-3.6-1z" />
-              <path d="M4.5 19.5C8 16 12 13.4 16 12" />
+      <div class="card list linklist">
+        <RouterLink class="lineitem linkrow" to="/family/taste">
+          <div class="left">
+            <span class="iconbox" aria-hidden="true">
+              <svg class="ph ph-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 20.2S4 15 4 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8 2.9C20 15 12 20.2 12 20.2z" />
+              </svg>
+            </span>
+            <div class="member-id">
+              <h3>{{ copy.tasteMemoryRow }}</h3>
+              <p class="sub">{{ copy.tasteMemoryRowHint }}</p>
+            </div>
+          </div>
+          <span class="rowlink">
+            {{ copy.openAction }}
+            <svg class="ph ph-caret-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="m9 5 7 7-7 7" />
             </svg>
           </span>
-          <div class="group-copy">
-            <h3>{{ group.title }}</h3>
-            <p class="sub">{{ group.hint }}</p>
-          </div>
-          <span v-if="group.badge" class="badge warm">{{ group.badge }}</span>
-        </div>
+        </RouterLink>
 
-        <div v-for="field in group.fields" :key="field.key" class="tagfield">
-          <span :id="`pref-label-${field.key}`" class="fieldlabel">{{ field.label }}</span>
-          <p class="hintline">{{ field.hint }}</p>
-
-          <div class="taglist">
-            <span v-for="(tag, index) in form[field.key]" :key="`${field.key}-${index}-${tag}`" class="tag">
-              <span class="tag-text">{{ tag }}</span>
-              <button
-                type="button"
-                class="tag-remove"
-                :aria-label="format(copy.removeTag, { tag })"
-                @click="removeTag(field.key, index)"
-              >
-                <svg class="ph ph-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </span>
-            <span v-if="form[field.key].length === 0" class="tag-empty">{{ copy.tagEmpty }}</span>
-          </div>
-
-          <div class="tag-entry">
-            <input
-              v-model="drafts[field.key]"
-              type="text"
-              :placeholder="copy.tagPlaceholder"
-              :aria-labelledby="`pref-label-${field.key}`"
-              autocomplete="off"
-              @keydown.enter.prevent="addTag(field.key)"
-            />
-            <button
-              type="button"
-              class="tag-add"
-              :disabled="!drafts[field.key].trim()"
-              :aria-label="format(copy.addTag, { label: field.label })"
-              @click="addTag(field.key)"
-            >
-              <svg class="ph ph-plus" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M12 5v14M5 12h14" />
+        <RouterLink class="lineitem linkrow" to="/family/dietary">
+          <div class="left">
+            <span class="iconbox" aria-hidden="true">
+              <svg class="ph ph-shield-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 3.2 19 6v5.4c0 4.2-2.8 7.6-7 9.4-4.2-1.8-7-5.2-7-9.4V6z" />
+                <path d="m9 12 2.2 2.2L15.4 10" />
               </svg>
-            </button>
+            </span>
+            <div class="member-id">
+              <h3>{{ copy.dietaryRow }}</h3>
+              <p class="sub">{{ copy.dietaryRowHint }}</p>
+            </div>
           </div>
-        </div>
+          <span class="rowlink">
+            {{ copy.editAction }}
+            <svg class="ph ph-caret-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="m9 5 7 7-7 7" />
+            </svg>
+          </span>
+        </RouterLink>
+
+        <RouterLink class="lineitem linkrow" to="/family/stats">
+          <div class="left">
+            <span class="iconbox" aria-hidden="true">
+              <svg class="ph ph-clock-counter" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="8.4" />
+                <path d="M12 7.6V12l3 2" />
+              </svg>
+            </span>
+            <div class="member-id">
+              <h3>{{ copy.activityRow }}</h3>
+              <p class="sub">{{ copy.activityRowHint }}</p>
+            </div>
+          </div>
+          <span class="rowlink">
+            {{ copy.openAction }}
+            <svg class="ph ph-caret-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="m9 5 7 7-7 7" />
+            </svg>
+          </span>
+        </RouterLink>
       </div>
 
-      <p v-if="isDirty" class="fieldnote neutral">{{ copy.unsavedHint }}</p>
+      <!-- ================================================================== *
+        * f) Prototype utilities — demo family only. The real household never
+        * sees this section (no Screen library; Reset demo is demo-scoped A07).
+        * ================================================================== -->
+      <template v-if="familyStore.isDemoFamily">
+        <div class="section-head">
+          <h2>{{ copy.prototypeSection }}</h2>
+        </div>
 
-      <button
-        type="button"
-        class="action spaced"
-        :disabled="!isDirty || familyStore.saving"
-        @click="savePrefs"
-      >
-        <svg v-if="!familyStore.saving" class="ph ph-check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="m5 12.5 4.5 4.5L19 7" />
-        </svg>
-        <span v-else class="spinner" aria-hidden="true"></span>
-        {{ familyStore.saving ? copy.saving : copy.savePreferences }}
-      </button>
-    </main>
+        <div class="card list linklist">
+          <button
+            type="button"
+            class="lineitem linkrow as-button"
+            :disabled="resettingDemo"
+            @click="askResetDemo"
+          >
+            <div class="left">
+              <span class="iconbox" aria-hidden="true">
+                <svg class="ph ph-arrows-clockwise" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M20 12a8 8 0 1 1-2.6-5.9" />
+                  <path d="M20 4v4.4h-4.4" />
+                </svg>
+              </span>
+              <div class="member-id">
+                <h3>{{ copy.resetDemoRow }}</h3>
+                <p class="sub">{{ copy.resetDemoRowHint }}</p>
+              </div>
+            </div>
+            <span class="rowlink">
+              <span v-if="resettingDemo" class="spinner dark" aria-hidden="true"></span>
+              <template v-else>{{ copy.resetAction }}</template>
+              <svg class="ph ph-caret-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="m9 5 7 7-7 7" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      </template>    </main>
 
     <!-- ==================================================================== *
      * Confirmation dialog — states the consequence before it happens.
@@ -288,9 +326,12 @@
         @keydown="onDialogKeydown"
       >
         <div class="dialog-top">
-          <span class="iconbox" :class="dialog.kind === 'refresh' ? 'soft' : 'warm'">
+          <span
+            class="iconbox"
+            :class="dialog.kind === 'refresh' ? 'soft' : dialog.kind === 'switch' || dialog.kind === 'resetDemo' ? '' : 'warm'"
+          >
             <svg
-              v-if="dialog.kind === 'refresh'"
+              v-if="dialog.kind === 'refresh' || dialog.kind === 'resetDemo'"
               class="ph ph-arrows-clockwise"
               viewBox="0 0 24 24"
               aria-hidden="true"
@@ -298,6 +339,17 @@
             >
               <path d="M20 12a8 8 0 1 1-2.6-5.9" />
               <path d="M20 4v4.4h-4.4" />
+            </svg>
+            <svg
+              v-else-if="dialog.kind === 'switch'"
+              class="ph ph-sign-out"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+              <path d="M4 12h10" />
+              <path d="m10 8 4 4-4 4" />
             </svg>
             <svg v-else class="ph ph-user-minus" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <circle cx="9.5" cy="8" r="3.25" />
@@ -325,12 +377,12 @@
           <button
             type="button"
             class="action"
-            :class="dialog.kind === 'refresh' ? '' : 'danger'"
+            :class="dialog.kind === 'refresh' ? '' : dialog.kind === 'switch' || dialog.kind === 'resetDemo' ? 'danger' : ''"
             :disabled="dialogBusy"
             @click="confirmDialog"
           >
             <span v-if="dialogBusy" class="spinner" aria-hidden="true"></span>
-            {{ dialog.kind === 'refresh' ? copy.refreshInviteCode : copy.removeMember }}
+            {{ dialogActionLabel }}
           </button>
         </div>
       </div>
@@ -342,8 +394,8 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { format, t } from '../i18n/en.js'
 import { ErrorCode } from '../constants/errorCodes.js'
 import { useAuthStore } from '../stores/auth.js'
@@ -375,17 +427,15 @@ const isAdmin = computed(() => auth.isAdmin)
  *
  * The initial value is derived from the store rather than hard-coded to
  * 'loading': navigating back to /family keeps the store populated, and flashing
- * "Loading members…" over a list that is already in memory looks like a reload.
- * Empty store → genuinely loading.
+ * "Loading members— over a list that is already in memory looks like a reload.
+ * Empty store →?genuinely loading.
  *
  * @type {import('vue').Ref<'loading'|'ready'|'error'>}
  */
 const householdStatus = ref(familyStore.family ? 'ready' : 'loading')
 const membersStatus = ref(familyStore.members?.length ? 'ready' : 'loading')
-const prefsStatus = ref(familyStore.preferences ? 'ready' : 'loading')
 
 const membersError = ref('')
-const prefsError = ref('')
 
 /* ---------------- household / members ---------------- */
 
@@ -518,121 +568,89 @@ function describeError(error, fallback) {
   return error?.message || fallback
 }
 
-/* ---------------- preferences ---------------- */
-
-const PREF_KEYS = ['tasteTags', 'favoriteIngredients', 'allergies', 'longTermAvoids']
+/* ---------------- collapsed member list ---------------- */
 
 /**
- * Local draft. Kept as plain arrays (not Sets) so the template can `v-for` and
- * splice by index; the *comparison* below is the order-insensitive part.
+ * More than MEMBER_COLLAPSE members collapse behind a "View all N members"
+ * link (prototype sectioning: the household screen stays short). The signed-in
+ * user's row is always inside the collapsed window because `visibleMembers`
+ * sorts it first.
  */
-const form = reactive({
-  tasteTags: [],
-  favoriteIngredients: [],
-  allergies: [],
-  longTermAvoids: [],
+const MEMBER_COLLAPSE = 5
+
+const membersExpanded = ref(false)
+
+const hiddenMemberCount = computed(() =>
+  membersExpanded.value ? 0 : Math.max(0, visibleMembers.value.length - MEMBER_COLLAPSE),
+)
+
+const shownMembers = computed(() =>
+  membersExpanded.value
+    ? visibleMembers.value
+    : visibleMembers.value.slice(0, MEMBER_COLLAPSE),
+)
+
+/* ---------------- switch row ---------------- */
+
+const selfName = computed(() => auth.displayName || copy.unknownMember)
+
+const selfInitial = computed(() => {
+  const text = (auth.displayName ?? '').trim()
+  return text ? text.slice(0, 1).toUpperCase() : '?'
 })
 
-/** Per-field "type then Enter" buffers. */
-const drafts = reactive({
-  tasteTags: '',
-  favoriteIngredients: '',
-  allergies: '',
-  longTermAvoids: '',
+/** Deterministic tone for the signed-in user's avatar (same cycle as rows). */
+const selfAvatarTone = computed(() => {
+  const initial = selfInitial.value.charCodeAt(0) || 63
+  return `a${(initial % 3) + 1}`
 })
 
-/**
- * The two groups. `hard` is allergies + longTermAvoids — the pair the backend
- * treats as a veto — and is rendered in a visually distinct card.
- */
-const prefGroups = computed(() => [
-  {
-    key: 'soft',
-    icon: '',
-    title: copy.softGroup,
-    hint: copy.softGroupHint,
-    badge: '',
-    fields: [
-      { key: 'tasteTags', label: copy.tasteTags, hint: copy.tasteTagsHint },
-      { key: 'favoriteIngredients', label: copy.favoriteIngredients, hint: copy.favoritesHint },
-    ],
-  },
-  {
-    key: 'hard',
-    icon: 'warm',
-    title: copy.hardGroup,
-    hint: copy.hardGroupHint,
-    badge: copy.hardBadge,
-    fields: [
-      { key: 'allergies', label: copy.allergies, hint: copy.allergiesHint },
-      { key: 'longTermAvoids', label: copy.longTermAvoids, hint: copy.longTermAvoidsHint },
-    ],
-  },
-])
+const switching = ref(false)
 
 /**
- * Order-insensitive fingerprint of a preference set.
- *
- * The endpoint takes `Set<String>`: it dedupes and does not promise order. A
- * naive `JSON.stringify` comparison would therefore report "unsaved changes"
- * on a set the server merely reordered. @param {object} source
- * @returns {string}
+ * "Switch" = sign out and return to /login. There is no session-switch
+ * endpoint (JWT binds one user), so switching accounts means signing out;
+ * the confirm dialog states that before the click.
  */
-function signature(source) {
-  return PREF_KEYS.map((key) => {
-    const values = Array.isArray(source?.[key]) ? source[key] : []
-    return [...new Set(values.map((v) => String(v)))].sort().join('\u0001')
-  }).join('\u0002')
+function askSwitch() {
+  if (switching.value) return
+  openDialog({ kind: 'switch' })
 }
 
-const savedSignature = ref(signature({}))
-
-const isDirty = computed(() => signature(form) !== savedSignature.value)
-
-/**
- * Replace the draft with what the server holds.
- * @param {object|null} prefs
- */
-function applyPreferences(prefs) {
-  for (const key of PREF_KEYS) {
-    const values = Array.isArray(prefs?.[key]) ? prefs[key] : []
-    form[key] = values.map((v) => String(v))
-    drafts[key] = ''
+async function switchAccount() {
+  if (switching.value) return
+  switching.value = true
+  try {
+    await auth.logout()
+    await router.push('/login')
+  } catch {
+    showToast(copy.logOutFailed)
+  } finally {
+    switching.value = false
   }
-  savedSignature.value = signature(form)
 }
 
-/**
- * Seed the draft from whatever the store already holds.
- *
- * Done during setup, not only from `onMounted`: returning to /family with a
- * populated store must paint the saved tags on the very first frame instead of
- * an empty editor. An empty store leaves the draft empty and `loadPreferences()`
- * fills it in afterwards.
- */
-applyPreferences(familyStore.preferences)
+/* ---------------- demo reset ---------------- */
 
-/**
- * @param {string} key one of PREF_KEYS
- * @param {string} tag
- */
-function addTag(key) {
-  if (!PREF_KEYS.includes(key)) return
-  const value = String(drafts[key] ?? '').trim()
-  if (!value) return
-  // Exact-match dedupe only: these values may be ingredient *ids*, and folding
-  // case here could silently rewrite an id the server then fails to resolve.
-  if (!form[key].includes(value)) form[key].push(value)
-  drafts[key] = ''
+const resettingDemo = ref(false)
+
+/** Confirm before POST /demo/reset wipes the demo family's business data. */
+function askResetDemo() {
+  if (resettingDemo.value) return
+  openDialog({ kind: 'resetDemo' })
 }
 
-/**
- * @param {string} key
- * @param {number} index
- */
-function removeTag(key, index) {
-  if (!PREF_KEYS.includes(key)) return
-  form[key].splice(index, 1)
+async function resetDemoData() {
+  if (resettingDemo.value) return
+  resettingDemo.value = true
+  try {
+    await familyStore.resetDemo()
+    showToast(copy.resetDemoDone)
+  } catch (error) {
+    showToast(describeError(error, copy.errorGeneric))
+  } finally {
+    resettingDemo.value = false
+  }
 }
 
 /* ---------------- toast ---------------- */
@@ -654,7 +672,7 @@ function showToast(message) {
 /* ---------------- dialog ---------------- */
 
 /**
- * @type {import('vue').Ref<null|{kind:'refresh'}|{kind:'remove', member: object}>}
+ * @type {import('vue').Ref<null|{kind:'refresh'}|{kind:'remove', member: object}|{kind:'switch'}|{kind:'resetDemo'}>}
  */
 const dialog = ref(null)
 const dialogBusy = ref(false)
@@ -667,6 +685,8 @@ let focusOrigin = null
 const dialogTitle = computed(() => {
   if (!dialog.value) return ''
   if (dialog.value.kind === 'refresh') return copy.refreshInviteCode
+  if (dialog.value.kind === 'switch') return copy.switchTitle
+  if (dialog.value.kind === 'resetDemo') return copy.resetDemoRow
   return format(copy.removeConfirm, {
     name: dialog.value.member?.nickname || copy.unknownMember,
   })
@@ -675,9 +695,19 @@ const dialogTitle = computed(() => {
 const dialogBody = computed(() => {
   if (!dialog.value) return ''
   if (dialog.value.kind === 'refresh') return copy.refreshConfirm
+  if (dialog.value.kind === 'switch') return copy.switchConfirmBody
+  if (dialog.value.kind === 'resetDemo') return copy.resetDemoConfirmBody
   return format(copy.removeMemberConfirmBody, {
     name: dialog.value.member?.nickname || copy.unknownMember,
   })
+})
+
+const dialogActionLabel = computed(() => {
+  if (!dialog.value) return ''
+  if (dialog.value.kind === 'refresh') return copy.refreshInviteCode
+  if (dialog.value.kind === 'switch') return copy.switchConfirmAction
+  if (dialog.value.kind === 'resetDemo') return copy.resetAction
+  return copy.removeMember
 })
 
 /** @param {{kind:string, member?:object}} payload */
@@ -763,6 +793,18 @@ async function confirmDialog() {
     if (current.kind === 'refresh') {
       await familyStore.refreshInviteCode()
       showToast(copy.refreshed)
+    } else if (current.kind === 'switch') {
+      dialogBusy.value = false
+      dialog.value = null
+      focusOrigin = null
+      await switchAccount()
+      return
+    } else if (current.kind === 'resetDemo') {
+      dialogBusy.value = false
+      dialog.value = null
+      focusOrigin = null
+      await resetDemoData()
+      return
     } else {
       await familyStore.removeMember(current.member.id)
       showToast(copy.removed)
@@ -780,35 +822,12 @@ async function confirmDialog() {
   }
 }
 
-/* ---------------- save ---------------- */
-
-async function savePrefs() {
-  if (familyStore.saving) return
-  prefsError.value = ''
-  try {
-    const saved = await familyStore.savePreferences({
-      tasteTags: [...form.tasteTags],
-      favoriteIngredients: [...form.favoriteIngredients],
-      allergies: [...form.allergies],
-      longTermAvoids: [...form.longTermAvoids],
-    })
-    // The server returns the canonical set (deduped, possibly reordered), so the
-    // draft is re-read from it rather than assumed to match what was sent.
-    applyPreferences(saved)
-    prefsStatus.value = 'ready'
-    showToast(copy.saved)
-  } catch (error) {
-    prefsError.value = describeError(error, copy.prefsFailed)
-    prefsStatus.value = 'error'
-    showToast(copy.errorGeneric)
-  }
-}
-
 /* ---------------- lifecycle ---------------- */
 
 /**
- * Each block loads independently: a failed preference fetch must not hide the
- * member list, and vice versa. Neither failure is fatal to the screen.
+ * Household and members load independently: a failed member fetch must not
+ * hide the invite code, and vice versa. Preference loading now happens on
+ * /family/dietary, so this screen makes only two calls.
  */
 async function loadHousehold() {
   householdStatus.value = 'loading'
@@ -835,25 +854,11 @@ async function loadMembers() {
   }
 }
 
-async function loadPreferences() {
-  prefsStatus.value = 'loading'
-  prefsError.value = ''
-  try {
-    await familyStore.loadPreferences()
-    applyPreferences(familyStore.preferences)
-    prefsStatus.value = 'ready'
-  } catch (error) {
-    prefsStatus.value = 'error'
-    prefsError.value = describeError(error, copy.prefsFailed)
-  }
-}
-
 onMounted(() => {
-  // Fire all three, then let each settle into its own state — sequential calls
+  // Fire both, then let each settle into its own state — sequential calls
   // would make the invite code wait for the member list for no reason.
   loadHousehold()
   loadMembers()
-  loadPreferences()
 })
 
 onBeforeUnmount(() => {
@@ -1057,6 +1062,100 @@ function goHome() {
 
 .family-screen .card.list {
   padding: var(--space-2) var(--space-13);
+}
+
+/* Switch row — the signed-in member card with the Switch pill on the right. */
+.family-screen .switch-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+  background: var(--mint);
+}
+
+.family-screen .switch-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  min-height: 38px;
+  padding: 0 var(--space-15);
+  border: 1px solid var(--line-outline);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.family-screen .switch-btn:hover:not(:disabled) {
+  background: var(--surface-hover-outline);
+}
+
+/* Link rows — prototype's "Taste and preferences" section. The whole row is
+   the tap target (min-height 57px like member rows, >=44px touch floor). */
+.family-screen .linklist {
+  padding: var(--space-2) var(--space-13);
+}
+
+.family-screen .linkrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+  color: inherit;
+  text-decoration: none;
+}
+
+.family-screen .linkrow .iconbox {
+  width: 39px;
+  height: 39px;
+}
+
+.family-screen .linkrow .iconbox .ph {
+  font-size: 20px;
+}
+
+.family-screen .rowlink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.family-screen .rowlink .ph {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.family-screen a.linkrow {
+  text-decoration: none;
+}
+
+/* The demo-row expander under a collapsed member list: link-style, not a card. */
+.family-screen .expander {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-13);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.family-screen .expander .ph {
+  font-size: 14px;
+}
+
+.family-screen .expander:hover {
+  text-decoration: underline;
 }
 
 .family-screen .card.dark {
@@ -1365,239 +1464,15 @@ function goHome() {
   animation: family-spin 700ms linear infinite;
 }
 
+/* Spinner on light surfaces (switch pill, demo row) uses the green ink. */
+.family-screen .spinner.dark {
+  color: var(--green);
+}
+
 @keyframes family-spin {
   to {
     transform: rotate(360deg);
   }
-}
-
-/* 10. Preference groups --------------------------------------------------
-   The two cards must not look interchangeable: one ranks dishes, the other
-   removes them. Soft = white/mint and explicitly says nothing is excluded;
-   hard = warm surface, rust ink, shield glyph and an "Always applied" badge. */
-
-.family-screen .pref-group {
-  margin-bottom: var(--space-10);
-  border-color: var(--line-tint);
-}
-
-.family-screen .pref-group.hard {
-  background: var(--surface-warm-card);
-  border-color: var(--line-warm);
-}
-
-.family-screen .group-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-11);
-}
-
-.family-screen .group-copy {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.family-screen .group-head h3 {
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.27;
-}
-
-.family-screen .group-head .sub {
-  margin-top: var(--space-4);
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.family-screen .pref-group.hard .group-copy .sub {
-  color: var(--gold);
-}
-
-.family-screen .group-head .badge {
-  flex: none;
-}
-
-.family-screen .iconbox {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 39px;
-  height: 39px;
-  border-radius: var(--radius-iconbox);
-  background: var(--mint);
-  color: var(--green);
-}
-
-.family-screen .iconbox.warm {
-  background: var(--peach);
-  color: var(--rust);
-}
-
-.family-screen .iconbox.soft {
-  background: var(--tan);
-  color: var(--gold);
-}
-
-.family-screen .iconbox .ph {
-  font-size: 20px;
-}
-
-.family-screen .tagfield {
-  margin-top: var(--space-14);
-  padding-top: var(--space-13);
-  border-top: 1px solid var(--line);
-}
-
-.family-screen .pref-group.hard .tagfield {
-  border-top-color: var(--line-warm);
-}
-
-.family-screen .fieldlabel {
-  display: block;
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.family-screen .hintline {
-  margin-top: var(--space-4);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.family-screen .pref-group.hard .hintline {
-  color: var(--gold);
-}
-
-/* -- tag chips -- */
-
-.family-screen .taglist {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  /* Column/row gaps are deliberately larger than the chip's 5px of hit-area
-     overflow (see .tag-remove), so no two controls' 44px targets can overlap
-     when a long list wraps. */
-  gap: var(--space-13);
-  margin-top: var(--space-9);
-  min-height: var(--space-24);
-}
-
-.family-screen .tag {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  min-height: 34px;
-  padding: 0 var(--space-6) 0 var(--space-11);
-  border-radius: var(--radius-pill);
-  background: var(--mint);
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.family-screen .pref-group.hard .tag {
-  background: var(--peach);
-  color: var(--rust);
-}
-
-.family-screen .tag-text {
-  overflow-wrap: anywhere;
-}
-
-/* The glyph stays 12px, but the hit area is a full 44px. `-5px` margins pull the
-   overflow back out of the chip's 34px box, so the pill keeps its shape while the
-   button remains measurable at --tap-min in both axes. */
-.family-screen .tag-remove {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  min-width: var(--tap-min);
-  margin: calc(var(--space-5) * -1);
-  border-radius: var(--radius-full);
-  color: currentColor;
-}
-
-.family-screen .tag-remove:hover {
-  background: var(--white);
-}
-
-.family-screen .tag-remove .ph {
-  font-size: 12px;
-  stroke-width: 2.2;
-}
-
-.family-screen .tag-empty {
-  color: var(--text-placeholder);
-  font-size: 11px;
-  font-weight: 650;
-}
-
-/* -- tag entry -- */
-
-.family-screen .tag-entry {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  margin-top: var(--space-9);
-}
-
-.family-screen .tag-entry input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 46px;
-  padding: 0 var(--space-13);
-  border: 1px solid var(--line-input);
-  border-radius: var(--radius-input);
-  background: var(--white);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.family-screen .tag-entry input::placeholder {
-  color: var(--text-placeholder);
-  opacity: 1;
-}
-
-.family-screen .tag-entry input:focus {
-  outline: none;
-}
-
-.family-screen .tag-entry input:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 0;
-}
-
-.family-screen .tag-add {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  min-width: var(--tap-min);
-  border: 1px solid var(--green);
-  border-radius: var(--radius-input);
-  background: var(--green);
-  color: var(--white);
-}
-
-.family-screen .tag-add:hover:not(:disabled) {
-  filter: brightness(1.1);
-}
-
-.family-screen .pref-group.hard .tag-add {
-  border-color: var(--rust);
-  background: var(--rust);
-}
-
-.family-screen .tag-add .ph {
-  font-size: 16px;
-  stroke-width: 2.2;
 }
 
 /* 11. Dialog ------------------------------------------------------------- */

@@ -181,11 +181,11 @@
           </div>
         </template>
 
-        <!-- Ruling G-f: long-term dish preferences live in A06 on /family. -->
+        <!-- Ruling G-f: long-term preferences live in A06, now on /family/dietary. -->
         <div class="section-head">
           <h2>{{ copy.dietaryRestrictions }}</h2>
         </div>
-        <RouterLink class="card row nav-card" to="/family">
+        <RouterLink class="card row nav-card" to="/family/dietary">
           <div class="left">
             <span class="iconbox warm">
               <AppIcon name="warning-circle" />

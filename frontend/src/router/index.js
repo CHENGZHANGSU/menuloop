@@ -30,6 +30,7 @@ import MenuDetailView from '../views/MenuDetailView.vue'
 import ShoppingView from '../views/ShoppingView.vue'
 import FeedbackView from '../views/FeedbackView.vue'
 import TasteMemoryView from '../views/TasteMemoryView.vue'
+import DietaryPreferencesView from '../views/DietaryPreferencesView.vue'
 import StatsView from '../views/StatsView.vue'
 import { useAuthStore } from '../stores/auth.js'
 
@@ -120,6 +121,12 @@ export const routes = [
     name: 'taste',
     component: TasteMemoryView, // UI12: household taste memory (module G)
     meta: { layout: 'main', ui: 'UI12' },
+  },
+  {
+    path: '/family/dietary',
+    name: 'dietary',
+    component: DietaryPreferencesView, // UI11 restructure: A06 preference editor
+    meta: { layout: 'main', ui: 'UI11' },
   },
   {
     path: '/family/stats',

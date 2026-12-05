@@ -86,6 +86,7 @@ const routes = [
     if (db.state.users.newcomer.familyId) throw fail(40910, 'You already belong to a family')
     return ok({ family: db.state.family, user: { ...db.users.newcomer, familyId: db.state.family.id, role: 'MEMBER' } })
   }),
+  route('GET', /^\/families\/current$/, () => ok({ family: db.state.family })),
   route('GET', /^\/families\/members$/, () => ok({ items: db.state.members })),
   route('DELETE', /^\/families\/members\/([^/]+)$/, ({ params }) => {
     const admin = requireAdmin({})
