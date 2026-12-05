@@ -26,8 +26,43 @@
     <div class="week-view">
       <!-- ================= heading ================= -->
       <div class="heading">
-        <h1>{{ copy.title }}</h1>
+        <div class="title-row">
+          <h1>{{ copy.title }}</h1>
+          <!-- Shown only when browsing away from the current week; one tap
+               snaps back to today's week without paging through. -->
+          <button
+            v-if="!isCurrentWeek"
+            type="button"
+            class="text-link"
+            @click="goToCurrentWeek"
+          >
+            {{ copy.backToThisWeek }}
+          </button>
+        </div>
         <p class="subtitle">{{ rangeLabel }}</p>
+      </div>
+
+      <!-- ================= week pager ================= -->
+      <div class="weekpager" role="group" :aria-label="copy.weekPagerLabel">
+        <button
+          type="button"
+          class="pager-btn"
+          :disabled="loading"
+          :aria-label="copy.prevWeek"
+          @click="shiftWeek(-1)"
+        >
+          <AppIcon name="arrow-left" />
+        </button>
+        <span class="pager-label" aria-hidden="true">{{ rangeLabel }}</span>
+        <button
+          type="button"
+          class="pager-btn"
+          :disabled="loading"
+          :aria-label="copy.nextWeek"
+          @click="shiftWeek(1)"
+        >
+          <AppIcon name="arrow-right" />
+        </button>
       </div>
 
       <!-- ================= 7 day chips ================= -->
@@ -152,14 +187,44 @@ const dishQuery = ref('')
 const dishesLoading = ref(false)
 let searchTimer = null
 
-/** Monday-start week containing today (display only; the server still owns all data). */
-const weekStart = computed(() => {
-  const now = new Date()
-  const dow = (now.getDay() + 6) % 7 // 0 = Monday
-  const start = new Date(now)
-  start.setDate(now.getDate() - dow)
-  return start.toISOString().slice(0, 10)
-})
+/**
+ * Monday-start week anchor. A ref, not a computed: the pager (prev/next week)
+ * shifts it and each shift re-fetches from the server — the server owns all
+ * schedule data (iron rule 4), so paging never filters locally.
+ */
+const weekStart = ref(mondayOf(new Date().toISOString().slice(0, 10)))
+
+const currentWeekStart = mondayOf(new Date().toISOString().slice(0, 10))
+
+const isCurrentWeek = computed(() => weekStart.value === currentWeekStart)
+
+/** Monday of the ISO date string's week (display anchor only). */
+function mondayOf(iso) {
+  const d = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return iso
+  const dow = (d.getDay() + 6) % 7 // 0 = Monday
+  d.setDate(d.getDate() - dow)
+  return d.toISOString().slice(0, 10)
+}
+
+function shiftIsoDays(iso, days) {
+  const d = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return iso
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+function shiftWeek(direction) {
+  if (loading.value) return
+  weekStart.value = shiftIsoDays(weekStart.value, direction * 7)
+  loadWeek()
+}
+
+function goToCurrentWeek() {
+  if (loading.value || isCurrentWeek.value) return
+  weekStart.value = currentWeekStart
+  loadWeek()
+}
 
 const rangeLabel = computed(() => {
   if (!week.value.days?.length) return ''
@@ -251,10 +316,15 @@ async function loadWeek() {
   try {
     const data = await mealApi.week({ startDate: weekStart.value })
     week.value = data
-    // Preselect today when it is inside this week.
+    // Preselect today when the loaded week contains it (first paint or snap
+    // back); paged weeks keep the user's selected weekday position.
     const today = new Date().toISOString().slice(0, 10)
     const idx = (data.days ?? []).findIndex((d) => d.date === today)
-    selected.value = idx >= 0 ? idx : 0
+    if (idx >= 0) {
+      selected.value = idx
+    } else if (selected.value > (data.days?.length ?? 1) - 1) {
+      selected.value = 0
+    }
   } catch (e) {
     error.value = e?.message || copy.loading
   } finally {
@@ -302,6 +372,53 @@ onMounted(() => {
   margin-top: var(--space-9);
   color: var(--muted);
   font-weight: 600;
+}
+
+/* Title row - "This week" plus the snap-back link while paging. */
+.week-view .title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-10);
+  flex-wrap: wrap;
+}
+
+/* Week pager - prev/next arrows around the visible range. */
+.week-view .weekpager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-10);
+  margin-bottom: var(--space-13);
+}
+
+.week-view .pager-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--white);
+  color: var(--ink);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.week-view .pager-btn:hover:not(:disabled) {
+  background: var(--mint);
+}
+
+.week-view .pager-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.week-view .pager-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+  text-align: center;
 }
 
 /* Day chips - 7 equal buttons; the selected one fills dark green. */
