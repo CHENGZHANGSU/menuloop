@@ -1,0 +1,39 @@
+# Version control and IDE
+.git
+.gitignore
+.idea
+*.iml
+.DS_Store
+
+# Build outputs (rebuilt inside the image)
+target
+**/target
+dist
+**/dist
+backend/src/main/resources/static
+
+# Local dependencies and caches (large, and host binaries are incompatible)
+node_modules
+**/node_modules
+.m2repo
+.npm-cache
+.m2-settings.xml
+npm_config_cache
+
+# Machine-specific / private config (contains credentials in local copies)
+application-local.yml
+backend/src/main/resources/application-local.yml
+.env
+*.env
+
+# Logs and temporary files
+*.log
+.debug
+.buildcheck
+.memsearch
+.tmp-fe0
+dsh-gdrive-mcp
+
+# Docs — not needed at runtime (kept in the repo for reviewers)
+# Leave "hackathon background" and ".prototype" in the build context only if
+# the CI copies them; they are small enough that excluding them is optional.

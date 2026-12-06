@@ -1,0 +1,24 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Deploy: connect GitHub repo, Render auto-detects this file at repo root.
+services:
+  - type: web
+    name: menuloop
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_PASSWORD
+        sync: false          # set manually in Render dashboard (never commit secrets)
+      - key: DATABASE_URL
+        sync: false          # optional: defaults to project Neon pooler in application.yml
+      - key: DB_USER
+        sync: false
+      - key: MENULOOP_JWT_SECRET
+        sync: false          # fixed value, else tokens die on every restart
+      - key: PORT
+        value: "8080"
+      - key: DEMO_SEED
+        value: "true"
+      - key: AI_ENABLED
+        value: "false"
