@@ -78,7 +78,7 @@ a graceful degradation path (HTTP 42201) so AI never sits on a critical path.
      and watch the consensus settle.
    - Confirm the menu → **Shopping** list is generated net of stock.
    - Rate a finished meal under **Feedback** → taste memory updates.
-4. Source code and full docs: **https://github.com/CHENGZHANGSU/menuloop**
+4. Source code and full docs: **https://github.com/CHENGZHANGSU/menuloop** 
 
 ### Submission Link
 
