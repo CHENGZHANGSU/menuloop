@@ -2105,6 +2105,13 @@ onMounted(load)
     max-width: calc(100vw - 26px);
   }
 
+  /* The fixed bottom tab bar (z-index 10) covers the bottom 64px + safe area.
+     A sticky footer pinned to bottom:0 sits underneath it, so its action button
+     centre is untappable. Lift the bar to rest just above the tabs. */
+  .footer-bar {
+    bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+
   .heading h1 {
     font-size: 36px;
   }
