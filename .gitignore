@@ -6,6 +6,10 @@ dist/
 .DS_Store
 dsh-gdrive-mcp/
 .memsearch/
+/DEPLOY.md
+/cover.svg
+/cover.png
+/SUBMISSION.md
 
 # 需求文档与契约（hackathon background/）现在【入库】——它们是
 # 「代码 → contracts → 需求」可追溯链的一环，评委 clone 后要能读到。
@@ -41,3 +45,4 @@ backend/src/main/resources/application-local.yml
 # 是设计系统一半工作量的来源，但可随时从 MenuLoop.html 重新生成，不入库。
 # 详见「项目需求/交接记录.md」§9.4 —— 不要删本地目录。
 .tmp-fe0/
+
