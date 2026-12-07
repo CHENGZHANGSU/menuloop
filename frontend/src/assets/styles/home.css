@@ -796,7 +796,11 @@
   min-width: 0;
 }
 
-.home-view .action {
+/* Full-width buttons live ONLY inside the quick-actions grid. Scoping this to
+   `.actions` matters: an unscoped `.home-view .action { width: 100% }` also hit
+   the vote card's tiny button, which (with flex: none) crushed the row's text
+   column to zero width and stacked "Dinner vote" one letter per line. */
+.home-view .actions .action {
   width: 100%;
 }
 
