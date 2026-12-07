@@ -127,6 +127,9 @@ public class ShoppingService {
      *
      * <p><b>幂等</b>：同一 {@code menuId} 重复调用<b>复用</b>同一份清单并就地重算
      * （v1.10.0 F-g / b5）。用户点两次「生成」不会得到两份清单。
+     *
+     * <p><b>v1.14.0</b>：只统计 {@code PENDING} 餐食（见 {@link #calculate}）。
+     * 对账复用同一结果，已无待做餐食时清单逐步收敛为空。
      */
     @Transactional
     public ShoppingViews.GenerateEnvelope generate(String familyId, ShoppingRequests.Generate request) {
@@ -143,7 +146,7 @@ public class ShoppingService {
         // 与 F07 对账<b>同一条代码路径</b>（契约 02 §F 明文要求）：
         // 让「重新生成」与「对账刷新」的结果不可能出现两套语义。
         ShoppingCalcEngine.ReconcilePlan plan = ShoppingCalcEngine.planReconcile(
-                toExistingItems(list.getItems()), fresh);
+                toExistingItems(list.getItems()), fresh, hasPendingMeals(menu));
         applyPlan(list, plan, today);
 
         // saveAndFlush 而不是 save：新增行的 ID 在 flush 时才分配，
@@ -359,7 +362,7 @@ public class ShoppingService {
                 .orElseGet(() -> listRepository.save(new ShoppingList(familyId, menu.getId())));
 
         ShoppingCalcEngine.ReconcilePlan plan = ShoppingCalcEngine.planReconcile(
-                toExistingItems(list.getItems()), fresh);
+                toExistingItems(list.getItems()), fresh, hasPendingMeals(menu));
         applyPlan(list, plan, today);
 
         // 同 generate：新增行的 ID 要 flush 后才可用，而响应体紧接着装配
@@ -397,12 +400,24 @@ public class ShoppingService {
     // 内部：计算 / 落库计划 / 视图
     // ==================================================================
 
-    /** 装载需求与库存池，交给纯函数计算（本方法不含任何算法）。 */
+    /** 菜单里是否还有 {@code PENDING} 餐食（v1.14.0 对账上下文）。 */
+    private static boolean hasPendingMeals(Menu menu) {
+        List<Meal> meals = menu.getMeals() == null ? List.of() : menu.getMeals();
+        return meals.stream().anyMatch(Meal::isPending);
+    }
+
+    /**
+     * 装载需求与库存池，交给纯函数计算（本方法不含任何算法）。
+     *
+     * <p><b>v1.14.0</b>：只统计 {@code PENDING} 餐食的食材需求。已 {@code COMPLETED}
+     * / {@code CANCELLED} 的餐食不再需要买菜——前者在 complete 时已扣过库存（F08），
+     * 后者本就不该扣；把它们的食材再算进清单会凭空产出待购项（契约 04 §10）。
+     */
     private List<ShoppingCalcEngine.CalculatedItem> calculate(String familyId, Menu menu, LocalDate today) {
         List<Meal> meals = menu.getMeals() == null ? List.of() : menu.getMeals();
         Set<String> recipeIds = new LinkedHashSet<>();
         for (Meal meal : meals) {
-            if (meal.getRecipeId() != null) {
+            if (meal.isPending() && meal.getRecipeId() != null) {
                 recipeIds.add(meal.getRecipeId());
             }
         }
@@ -410,6 +425,9 @@ public class ShoppingService {
 
         List<ShoppingCalcEngine.Demand> demands = new ArrayList<>();
         for (Meal meal : meals) {
+            if (!meal.isPending()) {
+                continue;
+            }
             Recipe recipe = recipes.get(meal.getRecipeId());
             if (recipe == null || recipe.getIngredients() == null) {
                 continue;

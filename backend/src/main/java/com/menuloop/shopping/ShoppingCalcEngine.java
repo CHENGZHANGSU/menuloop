@@ -296,7 +296,8 @@ public final class ShoppingCalcEngine {
      * FOR item in list.items:
      *     IF item.state != PENDING: CONTINUE       // ① 已购买/已取消：一律不动
      *     IF item.manual:           CONTINUE       // ② 手动项：只由用户处理
-     *     IF fresh.isEmpty():       CONTINUE       // ③ 新清单为空 ≠ 该取消，保守跳过
+     *     IF fresh.isEmpty() AND hasPendingMeals: CONTINUE  // ③ 仍有待做餐食却算空 → 库存异常，保守跳过
+     *     // v1.14.0：hasPendingMeals=false 时不跳过——菜单已收尾，旧 PENDING 项必须取消
      *     match = fresh 里同 (ingredientId, dimension) 的项
      *     match == null → CANCELLED
      *     else          → 覆盖 required / allocated / purchase / unitNeedsConfirm / allocations
@@ -315,6 +316,19 @@ public final class ShoppingCalcEngine {
      * 而不是「命中就算更新」—— 否则第二次对账仍会报 {@code updated=N}。
      */
     public static ReconcilePlan planReconcile(List<ExistingItem> existing, List<CalculatedItem> fresh) {
+        // 兼容既有调用/单测：默认「仍有待做餐食」，保留 §14 ③ 的保守跳过语义。
+        return planReconcile(existing, fresh, true);
+    }
+
+    /**
+     * v1.14.0：上下文相关的对账计划。
+     *
+     * @param hasPendingMeals 菜单里是否还有 {@code PENDING} 餐食。为 {@code false}
+     *                        时菜单已收尾，{@code fresh} 为空是「不再需要买菜」而非
+     *                        库存异常，旧的 PENDING 项应被 {@code CANCELLED}。
+     */
+    public static ReconcilePlan planReconcile(List<ExistingItem> existing, List<CalculatedItem> fresh,
+                                              boolean hasPendingMeals) {
         List<CalculatedItem> freshItems = fresh == null ? List.of() : fresh;
         List<ExistingItem> existingItems = existing == null ? List.of() : existing;
 
@@ -341,8 +355,10 @@ public final class ShoppingCalcEngine {
                 untouched++;
                 continue;
             }
-            // ③ 新清单为空 ≠ 「该取消」：保守跳过，避免一次库存异常把清单清空
-            if (freshItems.isEmpty()) {
+            // ③ v1.14.0：仅当「仍有待做餐食」但 fresh 为空才保守跳过（库存异常，
+            //    避免误清空清单）。菜单已无 PENDING 餐食时 fresh 为空是正常收尾，
+            //    落到下面的 match==null → CANCEL，旧待购项不再可入库。
+            if (freshItems.isEmpty() && hasPendingMeals) {
                 decisions.add(new ReconcileDecision(item.itemId(), ReconcileAction.KEEP, null));
                 untouched++;
                 continue;

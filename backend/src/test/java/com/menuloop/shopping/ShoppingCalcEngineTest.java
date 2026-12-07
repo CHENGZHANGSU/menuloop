@@ -552,6 +552,27 @@ class ShoppingCalcEngineTest {
     }
 
     /**
+     * v1.14.0（§14 ③ 上下文化）：菜单已无 PENDING 餐食时，fresh 为空是「不再买菜」
+     * 而非库存异常——旧 PENDING 项必须被取消，否则用户仍能入库。
+     *
+     * <p><b>改哪一行会变红</b>：把 {@code planReconcile} 的
+     * {@code if (freshItems.isEmpty() && hasPendingMeals)} 改回
+     * {@code if (freshItems.isEmpty())}，这里 cancelled() 会变 0。
+     */
+    @Test
+    @DisplayName("v1.14.0：无待做餐食时 fresh 为空 → 取消旧 PENDING 项")
+    void reconcileCancelsWhenNoPendingMealsRemain() {
+        ShoppingCalcEngine.ReconcilePlan plan = ShoppingCalcEngine.planReconcile(
+                List.of(existing("it_a", "i_a", Unit.Dimension.MASS,
+                        PurchaseState.PENDING, false, "1", "0", "1", List.of())),
+                List.of(), false);
+
+        assertThat(plan.changed().cancelled()).isEqualTo(1);
+        assertThat(plan.decisions().get(0).action())
+                .isEqualTo(ShoppingCalcEngine.ReconcileAction.CANCEL);
+    }
+
+    /**
      * {@code 04 §14} ④：新菜单不再需要的 {@code PENDING} 项 → {@code CANCELLED}。
      *
      * <p>这是对账唯一真正「删」的动作，必须只作用于 {@code PENDING}（上面已有不变式 1 守着）。

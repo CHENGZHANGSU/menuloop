@@ -191,6 +191,44 @@ class ShoppingHttpIntegrationTest {
     }
 
     /**
+     * v1.14.0（04 §10 / §16 不变式 4a）：餐食完成后不应再产生采购需求。
+     *
+     * <p><b>改哪一行会变红</b>：删掉 {@code ShoppingService.calculate} 里
+     * {@code if (!meal.isPending()) continue}，完成后再 generate 仍会产出蛋的待购项。
+     */
+    @Test
+    @DisplayName("v1.14.0：COMPLETED 餐食的食材不再进入采购清单")
+    void completedMealDoesNotGenerateDemand() throws Exception {
+        Fixture fx = newFixture("completedmeal");
+        // complete 会按 FIFO 扣库存，先备足 2 pc（配方用量）。
+        seedBatch(fx.familyId, fx.eggId, "2", Unit.PC, 5);
+
+        JsonNode completed = postJson("/api/meals/" + fx.mealId + "/complete", fx.admin, "{}");
+        assertThat(completed.at("/code").asInt()).as("完成餐食失败：%s", completed).isZero();
+
+        // 用户的真实路径：餐食已完成 → 打开采购页 → 生成清单。
+        JsonNode after = postJson("/api/shopping-lists/generate", fx.admin,
+                "{\"menuId\":\"" + fx.menuId + "\"}").at("/data/items");
+        JsonNode egg = findItem(after, fx.eggId);
+        assertThat(egg == null)
+                .as("已完成餐食不得再产生待购项：%s", after).isTrue();
+    }
+
+    @Test
+    @DisplayName("v1.14.0：CANCELLED 餐食的食材不再进入采购清单")
+    void cancelledMealDoesNotGenerateDemand() throws Exception {
+        Fixture fx = newFixture("cancelledmeal");
+        JsonNode cancelled = postJson("/api/meals/" + fx.mealId + "/cancel", fx.admin, "{}");
+        assertThat(cancelled.at("/code").asInt()).as("取消餐食失败：%s", cancelled).isZero();
+
+        JsonNode after = postJson("/api/shopping-lists/generate", fx.admin,
+                "{\"menuId\":\"" + fx.menuId + "\"}").at("/data/items");
+        JsonNode egg = findItem(after, fx.eggId);
+        assertThat(egg == null)
+                .as("已取消餐食不得再产生待购项：%s", after).isTrue();
+    }
+
+    /**
      * {@code 04 §16 #2} 的 F 侧落点（{@code §18 #15}）：{@code EXPIRED} 批次不进抵扣 ——
      * 端到端证明生产路径（{@code findAvailablePool} 的 SQL + 纯函数第二道防线）都生效。
      *
