@@ -538,7 +538,7 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { t, format, enumLabels } from '../i18n/en.js'
 import { MealType, Scene } from '../constants/enums.js'
 import { useFamilyStore } from '../stores/family.js'
@@ -601,6 +601,7 @@ const copy = {
   savedCandidates: 'Candidates saved',
 }
 
+const route = useRoute()
 const router = useRouter()
 const familyStore = useFamilyStore()
 const recommend = useRecommendStore()
@@ -615,8 +616,30 @@ function todayString() {
   return `${y}-${m}-${d}`
 }
 
+/**
+ * Date carried over from the Meals week strip (`/menu/plan?date=YYYY-MM-DD`).
+ * Only a real calendar date is accepted; anything else (a malformed link, a
+ * stale bookmark) falls back to today so the form never ships an invalid value
+ * to the server.
+ */
+function initialTargetDate() {
+  const requested = route.query.date
+  if (typeof requested === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requested)) {
+    const [y, m, d] = requested.split('-').map(Number)
+    const parsed = new Date(y, m - 1, d)
+    if (
+      parsed.getFullYear() === y &&
+      parsed.getMonth() === m - 1 &&
+      parsed.getDate() === d
+    ) {
+      return requested
+    }
+  }
+  return todayString()
+}
+
 const form = reactive({
-  targetDate: todayString(),
+  targetDate: initialTargetDate(),
   mealType: MealType.DINNER,
   memberIds: [],
   scene: Scene.NORMAL,

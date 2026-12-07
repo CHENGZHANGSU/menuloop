@@ -85,7 +85,7 @@
       <!-- ================= meal schedule for the selected day ================= -->
       <div class="section-head">
         <h2>{{ scheduleTitle }}</h2>
-        <RouterLink class="text-link" to="/menu/plan">
+        <RouterLink class="text-link" :to="planTarget">
           {{ copy.planMeal }}
           <AppIcon name="caret-right" />
         </RouterLink>
@@ -233,6 +233,16 @@ const rangeLabel = computed(() => {
 
 const selectedDay = computed(() => week.value.days?.[selected.value] ?? { meals: [] })
 
+/**
+ * Carry the day the member is looking at into the planning screen. Without this
+ * the planning form defaults to "today", so picking a future day in the week
+ * strip and pressing "Plan a meal" silently plans for the wrong date.
+ */
+const planTarget = computed(() => {
+  const date = selectedDay.value?.date
+  return date ? { path: '/menu/plan', query: { date } } : '/menu/plan'
+})
+
 const scheduleTitle = computed(() => {
   const date = week.value.days?.[selected.value]?.date
   return date ? `${shortDate(date)} meal schedule` : copy.title
@@ -301,7 +311,8 @@ function mealAction(meal) {
 function mealTarget(meal) {
   if (meal.voting) return `/menu/vote/${meal.voting.decisionId}`
   if (meal.menu) return `/menu/detail/${meal.menu.id}`
-  return '/menu/plan'
+  // Empty slot planned from a specific day: carry that day's date too.
+  return planTarget.value
 }
 
 function dishMinutes(dish) {
