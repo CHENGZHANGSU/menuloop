@@ -83,7 +83,7 @@ menuloop/
 │   │   ├── dto/                     请求与响应 record
 │   │   └── repository/              Spring Data 接口
 │   ├── src/main/resources/application.yml     （profile：default / neondb / prod）
-│   └── src/test/java/                         28 个测试类，293 个用例
+│   └── src/test/java/                         28 个测试类，296 个用例
 ├── frontend/                 Vue 3 单页应用（Vite）
 │   ├── src/views/            17 个页面级组件
 │   ├── src/components/       AppShell（外壳）、AppNavItem、AppIcon
@@ -379,7 +379,7 @@ Profile：默认与 `neondb` 需要 `DB_PASSWORD`。`prod`
 
 | 套件 | 当前结果 | 覆盖内容 |
 | --- | --- | --- |
-| 后端 `mvn test` | **293 / 293** | 单元测试 + 基于 H2（PostgreSQL 模式）的 HTTP 集成测试 |
+| 后端 `mvn test` | **296 / 296** | 单元测试 + 基于 H2（PostgreSQL 模式）的 HTTP 集成测试 |
 | `verify-sfc` | **76 / 76** | 每个 SFC 能编译；全局 CSS 不越界；无裸色值；每个 `var(--x)` 都在 tokens 中声明 |
 | `verify-imports` | **59 模块 / 239 import** | 每个相对 import 都能解析；每个具名 import 都存在 |
 | `verify-render` | **68 / 68** | 真实渲染断言，而不只是「能编译」 |

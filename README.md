@@ -86,7 +86,7 @@ menuloop/
 │   │   ├── dto/                     request and response records
 │   │   └── repository/              Spring Data interfaces
 │   ├── src/main/resources/application.yml     (profiles: default / neondb / prod)
-│   └── src/test/java/                         28 test classes, 293 cases
+│   └── src/test/java/                         28 test classes, 296 cases
 ├── frontend/                 Vue 3 SPA (Vite)
 │   ├── src/views/            17 screen-level components
 │   ├── src/components/       AppShell (layout), AppNavItem, AppIcon
@@ -391,7 +391,7 @@ is `${ENV_VAR}` interpolation.
 
 | Suite | Current result | What it covers |
 | --- | --- | --- |
-| Backend `mvn test` | **293 / 293** | Unit + HTTP integration against H2 (PostgreSQL mode) |
+| Backend `mvn test` | **296 / 296** | Unit + HTTP integration against H2 (PostgreSQL mode) |
 | `verify-sfc` | **76 / 76** | Every SFC compiles; global CSS stays scoped; no bare hex; every `var(--x)` exists in tokens |
 | `verify-imports` | **59 modules, 239 imports** | Every relative import resolves; every named import exists |
 | `verify-render` | **68 / 68** | Real render assertions, not just "it compiled" |

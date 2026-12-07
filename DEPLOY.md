@@ -19,6 +19,8 @@
 | 健康检查端点 | ✅ | `/api/health`，启动期 503、就绪 200 |
 | 前端同源 API（默认 `/api`，无 CORS） | ✅ | `api/http.js` |
 | 多模块构建 + 前端自动打包 | ✅ | 根 `pom.xml` + `frontend-maven-plugin`（自动下载 Node v22） |
+| 采购清单只统计待做餐食（v1.14.0） | ✅ | `ShoppingService.calculate` + `ShoppingCalcEngine`（已完成/已取消餐食不产生待购项） |
+| 投票/采购等页面的移动端底栏避让 | ✅ | 各 view 的 `@media (max-width:690px)` 提升 sticky footer |
 
 ---
 
@@ -120,6 +122,10 @@ curl http://localhost:8080/api/health     # 期望 {"data":{"status":"ok",...},"
 | 6 | 走一遍 投票 → 确认 → 采购 → 完成 → 评价 | 全流程可用 |
 | 7 | 服务重启后再访问 | 演示数据仍在（种子器幂等，Neon 持久化） |
 | 8 | 两个不同浏览器用邀请码加入同一家庭 | 数据互通 |
+| 9 | 首页投票卡片（已投票状态） | 标题/倒计时横排一行，右侧「Change vote」小按钮，文字不被挤成竖排 |
+| 10 | Meals 页选 12/8 →「Plan a meal」 | 规划页日期字段预填 **12/8**，不是今天 |
+| 11 | 手机宽度打开 Recommend / Vote / Result / Shopping | 底部操作按钮在导航栏**上方**可点，不被覆盖；不会误触底栏跳转 |
+| 12 | 已完成/已取消的晚餐 → 打开采购页生成清单 | **不再**出现该餐食材的待购项，也无法入库（v1.14.0 契约） |
 
 ---
 
