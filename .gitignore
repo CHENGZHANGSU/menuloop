@@ -6,10 +6,10 @@ dist/
 .DS_Store
 dsh-gdrive-mcp/
 .memsearch/
-/DEPLOY.md
-/cover.svg
-/cover.png
-/SUBMISSION.md
+DEPLOY.md
+cover.svg
+cover.png
+SUBMISSION.md
 
 # 需求文档与契约（hackathon background/）现在【入库】——它们是
 # 「代码 → contracts → 需求」可追溯链的一环，评委 clone 后要能读到。
